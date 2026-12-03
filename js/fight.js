@@ -486,8 +486,9 @@
       m.anim = 'kick';
     } else if (kind === 'grab') {
       m.startup = .16; m.active = .09; m.recovery = .45; m.total = .7;
-      m.dmg = sk.p * 13; m.range = 80; m.y = -156; m.h = 100;
+      m.dmg = sk.p * 13; m.range = sk.range || 80; m.y = -156; m.h = 100;
       m.kb = 240; m.hitstun = .6; m.unblockable = true; m.anim = 'grab';
+      m.throwDist = sk.throwDist || 145;
     } else if (kind === 'uppercut') {
       m.startup = .09; m.active = .13; m.recovery = .38; m.total = .6;
       m.dmg = sk.p * 12.5; m.range = 84; m.y = -196; m.h = 130;
@@ -756,6 +757,10 @@
 
     this.hurt(def, dmg);
     def.hitstun = Math.max(def.hitstun, m.hitstun || .2);
+    // 超必杀抗性：被超必杀命中时缩减受身硬直
+    if (m.super && def.def.superStunResist) {
+      def.hitstun *= (1 - def.def.superStunResist);
+    }
     def.state = 'hit';
     def.hitFlash = 1;
     def.vx = (m.kb || 100) * att.facing;
@@ -774,7 +779,7 @@
       this.pops.push({ x: def.x, y: def.y - 200, vy: -40, life: .8, max: .8, text: '反击', color: '#a855f7', size: 18 });
     }
 
-    this.applyOnHit(att, def, e, dmg);
+    this.applyOnHit(att, def, e, dmg, m);
 
     // 写实命中效果：皮肤接触小闪光 + 汗水 / 尘土
     if (m.super) {
@@ -815,7 +820,8 @@
     }
   };
 
-  Battle.prototype.applyOnHit = function (att, def, e, dmg) {
+  Battle.prototype.applyOnHit = function (att, def, e, dmg, m) {
+    var superResist = (m && m.super && def.def.superStunResist) ? (1 - def.def.superStunResist) : 1;
     for (var i = 0; i < e.length; i++) {
       var x = e[i];
       if (x === 'burn' && def.dots.filter(function (d) { return d.type === 'burn'; }).length < 2) {
@@ -823,18 +829,18 @@
       } else if (x === 'bleed' && def.dots.filter(function (d) { return d.type === 'bleed'; }).length < 2) {
         def.dots.push({ type: 'bleed', dps: 3, timer: 3.4, tick: 0 });
       } else if (x === 'stun') {
-        def.stun = Math.max(def.stun, 1.05);
+        def.stun = Math.max(def.stun, 1.05 * superResist);
       } else if (x === 'lifesteal') {
         this.heal(att, dmg * 0.45);
       } else if (x === 'throw') {
         // 过肩摔：把对手抛到身后，带浮空与落地硬直
-        def.throwTargetX = clamp(att.x - att.facing * 145, STAGE_L + 30, STAGE_R - 30);
+        def.throwTargetX = clamp(att.x - att.facing * ((m && m.throwDist) || 145), STAGE_L + 30, STAGE_R - 30);
         def.vx = 0;
         def.vy = -700;
         def.airborne = true;
         def.y -= 2;
-        def.hitstun = Math.max(def.hitstun, .9);
-        def.stun = Math.max(def.stun, .35);
+        def.hitstun = Math.max(def.hitstun, .9 * superResist);
+        def.stun = Math.max(def.stun, .35 * superResist);
         def.thrown = 1.15;
         def.state = 'hit';
         def.facing = def.x >= att.x ? 1 : -1;

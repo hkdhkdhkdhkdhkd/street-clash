@@ -419,15 +419,15 @@ window.ROSTER = [
   },
   {
     id: 'jamie', name: '杰米', en: 'JAMIE', style: '醉拳', tag: '技巧', kanji: '醉拳', hue: 168,
-    hp: 103, atk: 11, def: 10, spd: 12,
+    hp: 110, atk: 12, def: 11, spd: 13, superStunResist: 0.5,
     skills: [
-      { n: '醉拳连击', c: 0, cd: 1, p: 1.05, e: ['multi'], d: '醉步二连击，出手更快' },
-      { n: '烈酒之拳', c: 1, cd: 0, p: 1.6, e: [], d: '烈酒强化拳，击退更远' },
+      { n: '醉拳连击', c: 0, cd: 1, p: 1.15, e: ['multi'], d: '醉步二连击，出手更快' },
+      { n: '烈酒之拳', c: 1, cd: 0, p: 1.75, e: [], d: '烈酒强化拳，击退更远' },
       { n: '饮酒', c: 0, cd: 1, p: 0, e: ['atkUp', 'defUp', 'heal'], d: '饮酒提升攻防并回复体力' },
-      { n: '醉龙拳', c: 2, cd: 3, p: 2.1, e: ['stun'], d: '醉龙拳，眩晕对手' },
-      { n: '过肩摔', c: 1, cd: 3, p: 1.9, e: ['unguard', 'throw', 'driveDrain'], d: '抓住对手过肩摔到身后，无视防御并削减 1 格驱动' }
+      { n: '醉龙拳', c: 2, cd: 2, p: 2.2, e: ['stun'], d: '醉龙拳，眩晕对手' },
+      { n: '过肩摔', c: 1, cd: 2, p: 2.05, range: 134, throwDist: 178, e: ['unguard', 'throw', 'driveDrain'], d: '大范围抓取，过肩摔到身后，无视防御并削减 1 格驱动' }
     ],
-    super: { n: '醉龙奥义', p: 3.2, e: ['unguard', 'lifesteal'], d: '超必杀 · 醉龙奥义', anim: 'drunken' }
+    super: { n: '醉龙奥义', p: 3.4, e: ['unguard', 'lifesteal'], d: '超必杀 · 醉龙奥义', anim: 'drunken' }
   }
 ];
 
