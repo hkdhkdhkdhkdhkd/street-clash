@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STREET CLASH LIVE · 实时双人格斗</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 密码页 ============ -->
+  <section id="screen-lock" class="screen active">
+    <div class="lock-wrap">
+      <div class="lock-card">
+        <div class="lock-kicker">STREET CLASH LIVE</div>
+        <h2 class="lock-title">请输入启动密码</h2>
+        <div class="lock-dots" id="lock-dots">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="lock-msg" id="lock-msg"></div>
+        <div class="lock-hint">请用键盘数字键输入（Backspace 删除）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 标题页 ============ -->
+  <section id="screen-title" class="screen">
+    <div class="title-bg"></div>
+    <div class="title-lines"></div>
+    <div class="title-wrap">
+      <div class="kicker">REAL-TIME VERSUS · 38 FIGHTERS · SAME KEYBOARD</div>
+      <h1 class="logo"><span class="l1">STREET</span><span class="l2">CLASH</span></h1>
+      <div class="logo-cn">街 霸 · 实 时 对 决</div>
+      <p class="tagline">同一台电脑，两名玩家实时对战。<br>移动、跳跃、拳脚、专属技能与超必杀，全部即时操作。</p>
+      <div class="title-actions">
+        <button id="btn-start" class="btn btn-hero">双人对战</button>
+        <button id="btn-rules" class="btn btn-ghost">操作说明</button>
+      </div>
+      <div class="title-meta">38 名角色 · 每人 4~5 个专属技能 + 超必杀 · 三局两胜</div>
+      <div class="version-line">V1.6.3 · 更新于 2026-11-30 22:39</div>
+    </div>
+    <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
+  </section>
+
+  <!-- ============ 选人页 ============ -->
+  <section id="screen-select" class="screen">
+    <header class="topbar">
+      <button id="btn-back-title" class="btn btn-ghost btn-sm">← 返回</button>
+      <div class="screen-title">选择角色 <span class="en">CHARACTER SELECT</span></div>
+      <button id="btn-dj" class="opt-toggle on" title="开启后可在空中再跳一次">二段跳 <b>开</b></button>
+      <div class="picker-chip" id="picker-chip">P1 选择中</div>
+    </header>
+
+    <div class="select-body">
+      <div class="roster-side">
+        <div class="filters" id="filters"></div>
+        <div class="roster-grid" id="roster-grid"></div>
+      </div>
+      <aside class="detail" id="detail">
+        <div class="detail-empty">选择一名角色查看详情</div>
+      </aside>
+    </div>
+
+    <footer class="select-foot">
+      <div class="picked" id="picked-info"></div>
+      <div class="select-actions">
+        <button id="btn-random" class="btn btn-ghost">随机选择</button>
+        <button id="btn-reset" class="btn btn-ghost btn-sm">重新选择</button>
+        <button id="btn-lock" class="btn btn-hero">P1 锁定</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ============ 战斗页 ============ -->
+  <section id="screen-battle" class="screen">
+    <div class="battle-top">
+      <div class="hud-side left">
+        <div class="hud-row">
+          <span class="ptag p1">P1</span>
+          <span class="hud-name" id="name-0">隆</span>
+          <span class="hud-style" id="style-0">波动流空手道</span>
+        </div>
+        <div class="bar hp">
+          <div class="hp-trail" id="hp-trail-0"></div>
+          <div class="hp-fill" id="hp-fill-0"></div>
+          <span class="hp-text" id="hp-text-0">100</span>
+        </div>
+        <div class="subbars">
+          <div class="drive" id="drive-0"></div>
+          <div class="meter"><div class="meter-fill" id="meter-fill-0"></div><span class="meter-tag">SUPER</span></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="timer" id="timer">99</div>
+        <div class="round-label" id="round-label">ROUND 1</div>
+        <div class="pips" id="pips"></div>
+      </div>
+
+      <div class="hud-side right">
+        <div class="hud-row">
+          <span class="hud-style" id="style-1">升龙流空手道</span>
+          <span class="hud-name" id="name-1">肯</span>
+          <span class="ptag p2">P2</span>
+        </div>
+        <div class="bar hp">
+          <div class="hp-trail" id="hp-trail-1"></div>
+          <div class="hp-fill" id="hp-fill-1"></div>
+          <span class="hp-text" id="hp-text-1">96</span>
+        </div>
+        <div class="subbars reverse">
+          <div class="drive" id="drive-1"></div>
+          <div class="meter"><div class="meter-fill" id="meter-fill-1"></div><span class="meter-tag">SUPER</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stage-wrap">
+      <canvas id="game" width="1280" height="720"></canvas>
+      <div class="stage-msg" id="stage-msg"></div>
+    </div>
+
+    <div class="battle-foot">
+      <div class="ctrl-block p1">
+        <b>P1</b>
+        <span>移动 A/D · 跳 W · 蹲 S</span>
+        <span>轻拳 J · 重拳 K · 踢 L</span>
+        <span>技能 U I O P Q</span>
+        <span>爆发 E · 招架 R · 冲刺 F · 超必杀 空格</span>
+      </div>
+      <div class="pause-hint">ESC 暂停</div>
+      <div class="ctrl-block p2">
+        <b>P2</b>
+        <span>移动 ←/→ · 跳 ↑ · 蹲 ↓</span>
+        <span>轻拳 1 · 重拳 2 · 踢 3</span>
+        <span>技能 7 8 9 0 -</span>
+        <span>爆发 4 · 招架 5 · 冲刺 6 · 超必杀 回车</span>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="overlay-card">
+        <div class="ov-kicker" id="ov-kicker">ROUND 1</div>
+        <div class="ov-title" id="ov-title">FIGHT!</div>
+        <div class="ov-sub" id="ov-sub"></div>
+        <div class="ov-actions" id="ov-actions"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 操作说明弹层 -->
+  <div class="modal" id="rules-modal">
+    <div class="modal-card">
+      <div class="modal-head">操作说明 <span>HOW TO PLAY</span></div>
+      <div class="rules-cols">
+        <div class="rules-col">
+          <h3 class="p1">P1 键位</h3>
+          <div class="key-row"><kbd>A</kbd><kbd>D</kbd><span>左右移动</span></div>
+          <div class="key-row"><kbd>W</kbd><span>跳跃</span><kbd>S</kbd><span>下蹲</span></div>
+          <div class="key-row"><kbd>J</kbd><span>轻拳</span><kbd>K</kbd><span>重拳</span><kbd>L</kbd><span>踢击</span></div>
+          <div class="key-row"><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd><kbd>Q</kbd><span>专属技能（第 5 个仅部分角色）</span></div>
+          <div class="key-row"><kbd>E</kbd><span>驱动爆发</span><kbd>R</kbd><span>驱动招架</span><kbd>F</kbd><span>驱动冲刺</span></div>
+          <div class="key-row"><kbd class="wide">空格</kbd><span>超必杀（能量满）</span></div>
+        </div>
+        <div class="rules-col">
+          <h3 class="p2">P2 键位</h3>
+          <div class="key-row"><kbd>←</kbd><kbd>→</kbd><span>左右移动</span></div>
+          <div class="key-row"><kbd>↑</kbd><span>跳跃</span><kbd>↓</kbd><span>下蹲</span></div>
+          <div class="key-row"><kbd>1</kbd><span>轻拳</span><kbd>2</kbd><span>重拳</span><kbd>3</kbd><span>踢击</span></div>
+          <div class="key-row"><kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd><kbd>-</kbd><span>专属技能（第 5 个仅部分角色）</span></div>
+          <div class="key-row"><kbd>4</kbd><span>驱动爆发</span><kbd>5</kbd><span>驱动招架</span><kbd>6</kbd><span>驱动冲刺</span></div>
+          <div class="key-row"><kbd class="wide">回车</kbd><span>超必杀（能量满）</span></div>
+        </div>
+      </div>
+      <div class="rules-grid">
+        <div class="rule"><b>实时对战</b>双方同时行动。按住后退（背离对手的方向）即可格挡，格挡可大幅减伤。</div>
+        <div class="rule"><b>胜负</b>三局两胜。任一方体力归零即输掉本回合；单回合 99 秒结束按剩余体力比例判定。</div>
+        <div class="rule"><b>驱动系统</b>6 格驱动，随时间恢复。驱动耗尽会进入「燃烧状态」：一段时间不回复，且受到伤害提升。</div>
+        <div class="rule"><b>驱动爆发</b>消耗 2 格，带霸体重击，格挡也会被破防并眩晕。</div>
+        <div class="rule"><b>驱动招架</b>消耗 2 格，短时间内完全抵消一次攻击，回能量并弹开对手。</div>
+        <div class="rule"><b>驱动冲刺</b>消耗 3 格，快速前冲，下一击伤害提升 40%。</div>
+        <div class="rule"><b>超必杀</b>能量满 100 释放，每人独立演出。攻击、被击、格挡都会积攒能量。</div>
+        <div class="rule"><b>二段跳</b>选人页可开关。开启后起跳后还能在空中再跳一次，可改变方向。</div>
+        <div class="rule"><b>过肩摔</b>杰米的第 5 技能（P1 Q / P2 -），无视格挡，把对手摔到身后并削减 1 格驱动。</div>
+        <div class="rule"><b>状态</b>灼烧 / 流血持续掉血；眩晕会硬直；护盾吸收伤害；霸体减伤；反击姿态反伤。</div>
+      </div>
+      <div class="version-log">
+        <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
+        <p><b>V1.6.3</b><span>2026-11-30 22:39</span>启动密码改为仅键盘输入（数字键 / Backspace），移除屏幕数字键盘。</p>
+        <p><b>V1.6.2</b><span>2026-11-30 22:35</span>版本记录不再显示启动密码明文。</p>
+        <p><b>V1.6.1</b><span>2026-11-30 10:30</span>新增启动密码锁：打开游戏需输入启动密码才能进入标题页。</p>
+        <p><b>V1.6.0</b><span>2026-11-28 10:47</span>极致化打磨：普攻出招帧缩短、取消窗口（技能后半段可接普攻）、胶片颗粒效果、低血量血条闪烁、防御崩坏机制平衡。</p>
+        <p><b>V1.5.0</b><span>2026-11-28 10:08</span>大型游戏级升级：新增 Web Audio 程序化音效（出拳/命中/格挡/跳跃/KO/超必杀）；角色动画重制（呼吸、走路摆臂、受击后仰）；地面反射与动态光影；防御崩坏机制（连续格挡被破防）；低血量血条闪烁警告。</p>
+        <p><b>V1.4.1</b><span>2026-11-28 09:57</span>游戏体验优化：新增跳跃缓冲（落地时按住跳立即起跳）、攻击缓冲（受击时按攻击恢复后立即出招）、土狼时间（离开边缘后短时间内仍可跳）；打击停顿与屏幕震动加强；KO 触发慢动作。</p>
+        <p><b>V1.4.0</b><span>2026-11-27 21:36</span>超必杀总时长从 2.6s 延长到 6s；38 名角色每人一套独特超必杀姿势（气功波 / 升龙 / 旋风腿 / 音速连射 / 精神力冲刺 / 螺旋打桩 / 瑜伽火焰 / 野兽翻滚 / 百手裂 / 螺旋箭 / 爪击 / 连续拳 / 猛虎膝 / 灭波动 / 模仿拳 / 灵魂球 / 千金拳 / 炸弹摔 / 风水刃 / 丹田 / 冲锋拳 / 炸药 / 飞扑 / 飞踢 / 刀刺 / 手里剑 / 强化突 / 旋转踢 / 战斧摔 / 泰拳膝 / 电球 / 旋风踢 / 冲击弹 / 醉龙）。</p>
+        <p><b>V1.3.3</b><span>2026-11-27 21:09</span>超必杀重制为街霸6风格演出：开场攻击者半身特写推近、蓄力拉远、三段命中（0.85 / 1.05 / 1.45）、最后一击慢动作红边白闪击飞、名字砸入。</p>
+        <p><b>V1.3.2</b><span>2026-11-27 20:53</span>特效全面写实化：未命中不再产生任何特效；普通攻击 / 技能 / 格挡 / 跳跃 / 移动改为拳风残影、尘土、汗水小颗粒等真实物理效果；仅超必杀保留街霸6风格 3D 演出。</p>
+        <p><b>V1.3.1</b><span>2026-11-26 22:01</span>杰米第 5 技能「过肩摔」的 P1 键位由 [ 改为 Q（P2 仍为 -），选人详情与操作说明同步更新。</p>
+        <p><b>V1.3.0</b><span>2026-11-26 21:42</span>加强杰米（体力/攻防/速度与技能数值提升）；新增第 5 技能「过肩摔」，无视格挡并将对手摔到身后；超必杀改为可环绕运镜的 3D 演出。</p>
+        <p><b>V1.2.0</b><span>2026-11-25 20:10</span>新增二段跳开关；优化移动加速度、空中操控与脚步反馈；强化普攻、技能、飞行道具与命中特效；超必杀重制为街霸6风格特写演出（黑边、速度线、多段命中）。</p>
+        <p><b>V1.1.0</b><span>2026-11-24 23:16</span>首个实时双人格斗版本：38 名角色、驱动系统、三局两胜。</p>
+      </div>
+      <div class="modal-foot"><button id="btn-close-rules" class="btn btn-hero">明白了</button></div>
+    </div>
+  </div>
+
+</div>
+<script src="js/roster.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/fight.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

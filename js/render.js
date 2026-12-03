@@ -1,0 +1,1115 @@
+/* ==========================================================
+   STREET CLASH LIVE · Canvas 渲染 (V1.3.2 · 写实化)
+   - 非超必杀特效改为贴近真实格斗：拳风 / 尘土 / 汗渍 / 小冲击
+   - 未命中不产生任何命中火花
+   - 超必杀演出仍保持 3D 街霸6风格
+   ========================================================== */
+(function () {
+  'use strict';
+
+  var W = 1280, H = 720;
+  var GROUND = 600;
+
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function limb(ctx, x1, y1, x2, y2, w, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  function drawStage(ctx, battle, t) {
+    var sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+    sky.addColorStop(0, '#14101c');
+    sky.addColorStop(0.45, '#241a24');
+    sky.addColorStop(0.8, '#3a2326');
+    sky.addColorStop(1, '#161014');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, GROUND + 10);
+
+    // 巨月
+    var moon = ctx.createRadialGradient(920, 190, 10, 920, 190, 150);
+    moon.addColorStop(0, 'rgba(255,220,180,.55)');
+    moon.addColorStop(0.35, 'rgba(255,180,130,.16)');
+    moon.addColorStop(1, 'rgba(255,160,100,0)');
+    ctx.fillStyle = moon;
+    ctx.beginPath(); ctx.arc(920, 190, 160, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(240,220,190,.85)';
+    ctx.beginPath(); ctx.arc(920, 190, 56, 0, Math.PI * 2); ctx.fill();
+
+    // 远景楼群
+    var seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    ctx.fillStyle = 'rgba(14,10,20,.85)';
+    for (var x = -40; x < W + 40; x += 46) {
+      var bh = 70 + rnd() * 170;
+      ctx.fillRect(x, GROUND - 60 - bh, 40, bh + 60);
+      if (rnd() > 0.55) {
+        ctx.fillStyle = 'rgba(255,200,120,.10)';
+        for (var wy = GROUND - 56 - bh + 12; wy < GROUND - 90; wy += 26) {
+          for (var wx = x + 7; wx < x + 34; wx += 12) {
+            if (rnd() > 0.55) ctx.fillRect(wx, wy, 5, 8);
+          }
+        }
+        ctx.fillStyle = 'rgba(14,10,20,.85)';
+      }
+    }
+
+    // 观众席
+    ctx.fillStyle = '#0d0a12';
+    ctx.fillRect(0, GROUND - 74, W, 44);
+    for (var cx = 14; cx < W; cx += 30) {
+      var ch = 16 + ((cx * 13) % 12);
+      ctx.beginPath();
+      ctx.arc(cx, GROUND - 60 - (cx % 3) * 3, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 地面（写实拳击场地面）
+    var fl = ctx.createLinearGradient(0, GROUND, 0, H);
+    fl.addColorStop(0, '#2a1f1d');
+    fl.addColorStop(1, '#120c0a');
+    ctx.fillStyle = fl;
+    ctx.fillRect(0, GROUND, W, H - GROUND);
+
+    // 地面反射：角色影子在地面的微弱倒影
+    ctx.save();
+    ctx.globalAlpha = 0.08;
+    for (var ri = 0; ri < battle.f.length; ri++) {
+      var rf = battle.f[ri];
+      ctx.fillStyle = 'hsl(' + rf.def.hue + ',60%,50%)';
+      ctx.beginPath();
+      ctx.ellipse(rf.x, GROUND + 20, 30, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 台边线
+    ctx.strokeStyle = 'rgba(255,255,255,.08)';
+    ctx.lineWidth = 1;
+    for (var gx = -400; gx <= W + 400; gx += 90) {
+      ctx.beginPath();
+      ctx.moveTo(W / 2 + (gx - W / 2) * 0.25, GROUND);
+      ctx.lineTo(gx, H);
+      ctx.stroke();
+    }
+    for (var gy = GROUND + 22; gy < H; gy += 26) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    // 场地边界光（弱）
+    ctx.fillStyle = 'rgba(255,230,140,.12)';
+    ctx.fillRect(108, GROUND - 4, 4, 26);
+    ctx.fillRect(1168, GROUND - 4, 4, 26);
+  }
+
+  function moveExt(m) {
+    var ext = 0;
+    var tt = m.t;
+    if (tt >= m.startup) ext = Math.min(1, (tt - m.startup) / Math.max(0.03, m.active));
+    else ext = (tt / Math.max(0.03, m.startup)) * 0.35;
+    if (tt >= m.startup + m.active) ext = Math.max(0, 1 - (tt - m.startup - m.active) / Math.max(0.05, m.recovery));
+    return ext;
+  }
+
+  function poseOf(f) {
+    var crouch = f.crouch || f.state === 'crouch';
+    var crouchY = crouch ? 36 : 0;
+    var p = {
+      crouch: crouch, crouchY: crouchY,
+      hip: { x: 0, y: -66 + crouchY },
+      shoulder: { x: 0, y: -112 + crouchY },
+      head: { x: 2, y: -136 + crouchY },
+      lean: 0,
+      frontArm: { elbow: { x: 14, y: -96 + crouchY }, hand: { x: 22, y: -116 + crouchY } },
+      backArm: { elbow: { x: -14, y: -96 + crouchY }, hand: { x: -6, y: -120 + crouchY } },
+      frontLeg: { knee: { x: 16, y: -34 }, foot: { x: 20, y: 0 } },
+      backLeg: { knee: { x: -16, y: -34 }, foot: { x: -22, y: 0 } },
+      rot: 0
+    };
+    var t = f.animT;
+    if (f.state === 'idle' || f.state === 'block') {
+      // 呼吸：肩膀轻微起伏
+      var bob = Math.sin(t * 3.4) * 2.2;
+      var breathe = Math.sin(t * 1.8) * 1.5;
+      p.hip.y += bob; p.shoulder.y += bob + breathe; p.head.y += bob;
+      // 手臂自然摆动
+      p.frontArm.hand.y = -116 + Math.sin(t * 3.4) * 1.5;
+      p.backArm.hand.y = -120 + Math.sin(t * 3.4 + 1) * 1.5;
+    }
+    if (f.state === 'walk') {
+      // 走路：手臂与腿反向摆动，更自然
+      var sw = Math.sin(f.walkT * 12) * 16;
+      var sw2 = Math.sin(f.walkT * 12 + Math.PI) * 12;
+      p.frontLeg.knee.x = 16 + sw * 0.4; p.frontLeg.foot.x = 20 + sw;
+      p.backLeg.knee.x = -16 - sw * 0.4; p.backLeg.foot.x = -22 - sw;
+      p.frontArm.hand.x = 22 - sw * 0.5;
+      p.backArm.hand.x = -6 - sw2 * 0.5;
+      p.hip.y += Math.abs(Math.cos(f.walkT * 12)) * 2;
+      p.lean = 0.05;
+    }
+    if (f.state === 'jump') {
+      // 跳跃：双腿收起，手臂张开
+      p.frontLeg.knee.y = -52; p.frontLeg.foot.y = -40; p.frontLeg.foot.x = 18;
+      p.backLeg.knee.y = -56; p.backLeg.foot.y = -44; p.backLeg.foot.x = -14;
+      p.frontArm.hand.y = -132; p.frontArm.hand.x = 24;
+      p.backArm.hand.y = -134; p.backArm.hand.x = -10;
+      p.lean = f.vy < 0 ? 0.1 : -0.05;
+    }
+    if (f.state === 'hit') {
+      // 受击：后仰 + 手臂张开
+      p.lean = -0.14;
+      p.head.x = -12;
+      p.frontArm.hand.x = 8; p.frontArm.hand.y = -140;
+      p.backArm.hand.x = -24; p.backArm.hand.y = -150;
+    }
+    if (f.state === 'parry') {
+      // 招架：双手交叉
+      p.frontArm = { elbow: { x: 14, y: -102 }, hand: { x: 30, y: -112 } };
+      p.backArm = { elbow: { x: 6, y: -96 }, hand: { x: 24, y: -118 } };
+      p.lean = 0.06;
+    }
+    if (f.state === 'super') {
+      // 每个角色独特超必杀姿势
+      var anim = (window.SUPER_ANIM && window.SUPER_ANIM[f.def.id]) || 'hadouken';
+      var st = f.animT;
+      if (anim === 'hadouken') {
+        // 气功波：双手蓄力到腰间
+        p.crouch = true; p.crouchY = 10;
+        p.hip.y = -56; p.shoulder.y = -102; p.head.y = -126;
+        p.frontArm = { elbow: { x: -28, y: -70 }, hand: { x: -34, y: -62 } };
+        p.backArm = { elbow: { x: -22, y: -74 }, hand: { x: -30, y: -66 } };
+      } else if (anim === 'shoryuken') {
+        // 升龙：右拳上举
+        p.crouch = false;
+        p.hip.y = -70 + Math.sin(st * 8) * 6; p.shoulder.y = -120; p.head.y = -146;
+        p.frontArm = { elbow: { x: 10, y: -160 }, hand: { x: 14, y: -200 } };
+        p.backArm = { elbow: { x: -24, y: -96 }, hand: { x: -30, y: -80 } };
+        p.lean = -0.15;
+      } else if (anim === 'tatsumaki') {
+        // 旋风腿：倒立旋转
+        p.rot = Math.sin(st * 12) * 0.4;
+        p.crouch = false;
+        p.frontLeg.knee = { x: 30, y: -80 }; p.frontLeg.foot = { x: 40, y: -100 };
+        p.backLeg.knee = { x: -20, y: -60 }; p.backLeg.foot = { x: -30, y: -80 };
+        p.frontArm.hand = { x: -20, y: -80 }; p.backArm.hand = { x: -24, y: -90 };
+      } else if (anim === 'sonic') {
+        // 音速：蓄力姿势
+        p.crouch = true; p.crouchY = 20;
+        p.hip.y = -50; p.shoulder.y = -96; p.head.y = -120;
+        p.frontArm = { elbow: { x: 30, y: -88 }, hand: { x: 50, y: -92 } };
+        p.backArm = { elbow: { x: -28, y: -84 }, hand: { x: -40, y: -88 } };
+      } else if (anim === 'bison') {
+        // 维加：精神力冲刺
+        p.crouch = false;
+        p.lean = 0.4; p.hip.y = -64; p.shoulder.y = -108; p.head.y = -130;
+        p.frontArm = { elbow: { x: 36, y: -100 }, hand: { x: 60, y: -104 } };
+        p.backArm = { elbow: { x: -30, y: -96 }, hand: { x: -50, y: -100 } };
+      } else if (anim === 'zangief') {
+        // 桑吉尔夫：深蹲蓄力
+        p.crouch = true; p.crouchY = 30;
+        p.hip.y = -40; p.shoulder.y = -86; p.head.y = -110;
+        p.frontArm = { elbow: { x: 30, y: -70 }, hand: { x: 40, y: -60 } };
+        p.backArm = { elbow: { x: -30, y: -70 }, hand: { x: -40, y: -60 } };
+      } else if (anim === 'dhalsim') {
+        // 达尔锡：双手前伸
+        p.crouch = false;
+        p.hip.y = -70; p.shoulder.y = -110; p.head.y = -134;
+        p.frontArm = { elbow: { x: 60, y: -108 }, hand: { x: 90, y: -112 } };
+        p.backArm = { elbow: { x: 50, y: -104 }, hand: { x: 80, y: -108 } };
+      } else if (anim === 'blanka') {
+        // 布兰卡：团身
+        p.crouch = true; p.crouchY = 26;
+        p.rot = Math.sin(st * 10) * 0.3;
+        p.frontLeg.knee = { x: 20, y: -40 }; p.frontLeg.foot = { x: 10, y: -20 };
+        p.backLeg.knee = { x: -20, y: -40 }; p.backLeg.foot = { x: -10, y: -20 };
+      } else if (anim === 'honda') {
+        // 本田：双手前推
+        p.crouch = true; p.crouchY = 16;
+        p.frontArm = { elbow: { x: 40, y: -96 }, hand: { x: 60, y: -100 } };
+        p.backArm = { elbow: { x: 34, y: -92 }, hand: { x: 54, y: -96 } };
+      } else if (anim === 'cammy') {
+        // 嘉米：螺旋箭
+        p.crouch = false;
+        p.frontLeg.knee = { x: 30, y: -100 }; p.frontLeg.foot = { x: 40, y: -130 };
+        p.lean = -0.2;
+      } else if (anim === 'vega') {
+        // 巴洛克：爪击
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 20, y: -100 }, hand: { x: 40, y: -120 } };
+        p.lean = 0.2;
+      } else if (anim === 'balrog') {
+        // 拜森：连续拳
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 30, y: -110 }, hand: { x: 50, y: -115 } };
+        p.backArm = { elbow: { x: -20, y: -108 }, hand: { x: -10, y: -112 } };
+      } else if (anim === 'sagat') {
+        // 沙加特：虎膝
+        p.crouch = false;
+        p.frontLeg.knee = { x: 30, y: -70 }; p.frontLeg.foot = { x: 20, y: -100 };
+        p.lean = 0.1;
+      } else if (anim === 'akuma') {
+        // 豪鬼：灭波动
+        p.crouch = true; p.crouchY = 20;
+        p.frontArm = { elbow: { x: -30, y: -80 }, hand: { x: -40, y: -70 } };
+        p.backArm = { elbow: { x: -24, y: -84 }, hand: { x: -34, y: -74 } };
+      } else if (anim === 'dan') {
+        // 丹：夸张姿
+        p.crouch = false;
+        p.lean = 0.3;
+        p.frontArm = { elbow: { x: 40, y: -120 }, hand: { x: 60, y: -130 } };
+      } else if (anim === 'rose') {
+        // 萝丝：灵魂球
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 30, y: -110 }, hand: { x: 50, y: -120 } };
+      } else if (anim === 'karin') {
+        // 卡琳：千金拳
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 24, y: -106 }, hand: { x: 44, y: -110 } };
+      } else if (anim === 'mika') {
+        // 美华：炸弹摔
+        p.crouch = true; p.crouchY = 22;
+        p.frontArm = { elbow: { x: 30, y: -80 }, hand: { x: 40, y: -60 } };
+      } else if (anim === 'juri') {
+        // 朱莉：风水刃
+        p.crouch = false;
+        p.frontLeg.knee = { x: 26, y: -80 }; p.frontLeg.foot = { x: 36, y: -100 };
+      } else if (anim === 'seth') {
+        // 赛斯：丹田
+        p.crouch = true; p.crouchY = 18;
+        p.frontArm = { elbow: { x: 0, y: -80 }, hand: { x: 0, y: -70 } };
+      } else if (anim === 'abel') {
+        // 阿贝尔：冲锋
+        p.crouch = false;
+        p.lean = 0.4;
+        p.frontArm = { elbow: { x: 40, y: -100 }, hand: { x: 60, y: -105 } };
+      } else if (anim === 'viper') {
+        // 毒蛇：炸药
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 20, y: -110 }, hand: { x: 30, y: -130 } };
+      } else if (anim === 'rufus') {
+        // 鲁弗斯：飞扑
+        p.crouch = false;
+        p.lean = 0.3;
+        p.frontLeg.foot = { x: 30, y: -40 };
+      } else if (anim === 'fuerte') {
+        // 福尔特：飞踢
+        p.crouch = false;
+        p.frontLeg.knee = { x: 30, y: -60 }; p.frontLeg.foot = { x: 50, y: -80 };
+      } else if (anim === 'cody') {
+        // 科迪：刀刺
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 26, y: -104 }, hand: { x: 50, y: -108 } };
+      } else if (anim === 'ibuki') {
+        // 伊吹：手里剑
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 24, y: -120 }, hand: { x: 34, y: -140 } };
+      } else if (anim === 'makoto') {
+        // 真琴：强化突
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 28, y: -106 }, hand: { x: 48, y: -110 } };
+      } else if (anim === 'deejay') {
+        // 迪杰：旋转踢
+        p.rot = Math.sin(st * 8) * 0.3;
+        p.frontLeg.knee = { x: 26, y: -70 }; p.frontLeg.foot = { x: 36, y: -90 };
+      } else if (anim === 'hawk') {
+        // 霍克：战斧摔
+        p.crouch = true; p.crouchY = 28;
+        p.frontArm = { elbow: { x: 30, y: -70 }, hand: { x: 40, y: -50 } };
+      } else if (anim === 'adon') {
+        // 阿顿：泰拳膝
+        p.crouch = false;
+        p.frontLeg.knee = { x: 26, y: -60 }; p.frontLeg.foot = { x: 16, y: -90 };
+      } else if (anim === 'urien') {
+        // 尤里安：电球
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 30, y: -110 }, hand: { x: 50, y: -115 } };
+      } else if (anim === 'elena') {
+        // 伊莲娜：旋风踢
+        p.rot = Math.sin(st * 9) * 0.35;
+        p.frontLeg.knee = { x: 28, y: -70 }; p.frontLeg.foot = { x: 38, y: -90 };
+      } else if (anim === 'luke') {
+        // 卢克：冲击弹
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 26, y: -108 }, hand: { x: 46, y: -112 } };
+      } else if (anim === 'jamie') {
+        // 杰米：醉龙
+        p.crouch = true; p.crouchY = 14;
+        p.rot = Math.sin(st * 6) * 0.2;
+        p.frontArm = { elbow: { x: 20, y: -100 }, hand: { x: 40, y: -110 } };
+      } else {
+        // 默认
+        p.crouch = true; p.crouchY = 18;
+        p.hip.y = -48; p.shoulder.y = -94; p.head.y = -118;
+        p.frontArm = { elbow: { x: 22, y: -78 }, hand: { x: 36, y: -60 } };
+        p.backArm = { elbow: { x: -20, y: -80 }, hand: { x: -34, y: -64 } };
+      }
+    }
+    if (f.state === 'attack' && f.move) {
+      var m = f.move;
+      var ext = moveExt(m);
+      var anim = m.anim || 'punch';
+
+      if (anim === 'punch' || anim === 'heavy' || anim === 'impact' || anim === 'grab') {
+        p.frontArm.elbow = { x: 18 + 24 * ext, y: -104 };
+        p.frontArm.hand = { x: 26 + 58 * ext, y: -108 - (anim === 'impact' ? 6 : 0) };
+        p.lean = 0.1 * ext;
+        if (anim === 'heavy' || anim === 'impact') {
+          p.backArm.elbow = { x: -18, y: -100 };
+          p.backArm.hand = { x: 2 + 30 * ext, y: -104 };
+        }
+      } else if (anim === 'kick' || anim === 'multi') {
+        p.frontLeg.knee = { x: 26 + 16 * ext, y: -52 };
+        p.frontLeg.foot = { x: 34 + 62 * ext, y: -62 - 6 * ext };
+        p.backLeg.knee = { x: -12, y: -34 };
+        p.backLeg.foot = { x: -16, y: 0 };
+        p.lean = -0.06 * ext;
+      } else if (anim === 'uppercut') {
+        p.frontArm.elbow = { x: 20, y: -126 };
+        p.frontArm.hand = { x: 16, y: -190 - 24 * ext };
+        p.lean = 0.1;
+        p.hip.y -= 8 * ext;
+      } else if (anim === 'cast') {
+        p.frontArm.elbow = { x: 22, y: -104 };
+        p.frontArm.hand = { x: 44 + 20 * ext, y: -104 };
+        p.backArm.elbow = { x: 16, y: -98 };
+        p.backArm.hand = { x: 36, y: -100 };
+        p.lean = 0.08;
+      } else if (anim === 'buff') {
+        p.frontArm.elbow = { x: 18, y: -130 };
+        p.frontArm.hand = { x: 20, y: -168 };
+        p.backArm.elbow = { x: -18, y: -130 };
+        p.backArm.hand = { x: -20, y: -168 };
+        p.head.y -= 2;
+      } else if (anim === 'dash') {
+        p.lean = 0.28;
+        p.frontLeg.foot.x = 30; p.backLeg.foot.x = -34;
+      }
+    }
+    if (f.state === 'ko') {
+      p.rot = -1.35 * Math.min(1, f.koT || 0.6);
+    }
+    return p;
+  }
+
+  function drawFighter(ctx, f, battle) {
+    // 影子
+    var airH = Math.max(0, GROUND - f.y);
+    var shAlpha = 0.5 * (1 - airH / 400);
+    if (shAlpha > 0.03) {
+      ctx.fillStyle = 'rgba(0,0,0,' + shAlpha + ')';
+      ctx.beginPath();
+      ctx.ellipse(f.x, GROUND + 4, 42 - airH * 0.04, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    var hue = f.def.hue;
+    var suit = 'hsl(' + hue + ',55%,42%)';
+    var suitDark = 'hsl(' + hue + '45%,28%)';
+    var skin = '#e6b489';
+    var p = poseOf(f);
+
+    ctx.save();
+    ctx.translate(f.x, f.y);
+
+    // 状态：灼烧（写实暗红线）
+    if (f.burned > 0) {
+      ctx.strokeStyle = 'rgba(200,60,40,' + (0.35 + Math.sin(battle.t * 18) * 0.15) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, -80, 52, 96, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // 能量满时气场：动态光晕
+    if (f.meter >= 100 || f.state === 'super') {
+      var aura = ctx.createRadialGradient(0, -90, 10, 0, -90, 92);
+      aura.addColorStop(0, 'hsla(' + hue + ',100%,65%,.0)');
+      aura.addColorStop(0.55, 'hsla(' + hue + ',100%,65%,.22)');
+      aura.addColorStop(1, 'hsla(' + hue + ',100%,65%,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.ellipse(0, -86, 78 + Math.sin(battle.t * 8) * 5, 108, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (f.thrown > 0) {
+      var spin = (1.15 - f.thrown) * 9;
+      ctx.translate(0, -84);
+      ctx.rotate(spin);
+      ctx.translate(0, 84);
+    }
+    ctx.scale(f.facing, 1);
+    if (p.rot) ctx.rotate(p.rot);
+    if (f.state === 'ko') ctx.translate(0, 26);
+    if (p.lean) ctx.rotate(p.lean * 0.35);
+
+    // 后腿
+    limb(ctx, p.hip.x - 8, p.hip.y, p.backLeg.knee.x, p.backLeg.knee.y, 14, suitDark);
+    limb(ctx, p.backLeg.knee.x, p.backLeg.knee.y, p.backLeg.foot.x, p.backLeg.foot.y, 12, suitDark);
+    ctx.fillStyle = '#1a1a22';
+    ctx.beginPath(); ctx.ellipse(p.backLeg.foot.x + 4, p.backLeg.foot.y - 3, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 后臂
+    limb(ctx, p.shoulder.x - 10, p.shoulder.y + 6, p.backArm.elbow.x, p.backArm.elbow.y, 11, suitDark);
+    limb(ctx, p.backArm.elbow.x, p.backArm.elbow.y, p.backArm.hand.x, p.backArm.hand.y, 10, skin);
+    ctx.fillStyle = '#f3c9a0';
+    ctx.beginPath(); ctx.arc(p.backArm.hand.x, p.backArm.hand.y, 7, 0, Math.PI * 2); ctx.fill();
+
+    // 躯干
+    ctx.fillStyle = suit;
+    rr(ctx, -19, p.shoulder.y - 2, 38, p.hip.y - p.shoulder.y + 12, 12);
+    ctx.fill();
+    // 衣领
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.beginPath();
+    ctx.moveTo(-12, p.shoulder.y - 2);
+    ctx.lineTo(0, p.shoulder.y + 20);
+    ctx.lineTo(12, p.shoulder.y - 2);
+    ctx.closePath(); ctx.fill();
+    // 腰带
+    ctx.fillStyle = '#111117';
+    ctx.fillRect(-20, p.hip.y - 4, 40, 9);
+    ctx.fillStyle = 'hsl(' + hue + ',50%,50%)';
+    ctx.fillRect(-20, p.hip.y - 1, 40, 2);
+
+    // 前腿
+    limb(ctx, p.hip.x + 6, p.hip.y, p.frontLeg.knee.x, p.frontLeg.knee.y, 15, suit);
+    limb(ctx, p.frontLeg.knee.x, p.frontLeg.knee.y, p.frontLeg.foot.x, p.frontLeg.foot.y, 13, suit);
+    ctx.fillStyle = '#22222c';
+    ctx.beginPath(); ctx.ellipse(p.frontLeg.foot.x + 4, p.frontLeg.foot.y - 3, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 头
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(p.head.x, p.head.y, 17, 0, Math.PI * 2); ctx.fill();
+    // 头发
+    ctx.fillStyle = '#17131c';
+    ctx.beginPath();
+    ctx.arc(p.head.x, p.head.y - 4, 17, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.fill();
+    // 头带（写实深色）
+    ctx.strokeStyle = 'hsl(' + hue + ',40%,40%)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(p.head.x - 17, p.head.y - 3);
+    ctx.lineTo(p.head.x + 17, p.head.y - 6);
+    ctx.stroke();
+    // 飘带
+    ctx.strokeStyle = 'hsl(' + hue + ',40%,40%)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(p.head.x - 16, p.head.y - 4);
+    ctx.quadraticCurveTo(p.head.x - 32, p.head.y + 2 + Math.sin(battle.t * 7) * 4, p.head.x - 40, p.head.y + 14);
+    ctx.stroke();
+    // 眼睛
+    ctx.fillStyle = '#0d0d12';
+    ctx.fillRect(p.head.x + 7, p.head.y - 3, 4, 3);
+
+    // 前臂
+    limb(ctx, p.shoulder.x + 10, p.shoulder.y + 6, p.frontArm.elbow.x, p.frontArm.elbow.y, 12, suit);
+    limb(ctx, p.frontArm.elbow.x, p.frontArm.elbow.y, p.frontArm.hand.x, p.frontArm.hand.y, 11, skin);
+    ctx.fillStyle = '#f3c9a0';
+    ctx.beginPath(); ctx.arc(p.frontArm.hand.x, p.frontArm.hand.y, 8, 0, Math.PI * 2); ctx.fill();
+
+    // 拳套
+    ctx.fillStyle = 'hsl(' + hue + ',45%,48%)';
+    ctx.beginPath(); ctx.arc(p.frontArm.hand.x, p.frontArm.hand.y, 8, 0, Math.PI * 2); ctx.fill();
+
+    ctx.restore();
+
+    // 防御姿态：写实手臂格挡
+    if (f.state === 'block') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(220,220,220,.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(f.x + f.facing * 22, f.y - 96, 40, -1.1, 1.1);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // 招架：白色一瞬
+    if (f.parry > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, f.parry * 2);
+      ctx.strokeStyle = 'rgba(255,230,140,.95)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(f.x + f.facing * 24, f.y - 96, 46, -1.1, 1.1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 受击闪白（写实：皮肤潮红）
+    if (f.hitFlash > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = f.hitFlash * 0.22;
+      ctx.fillStyle = '#ffb9a0';
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y - 80, 34, 84, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 护盾：淡蓝半透明（游戏性保留）
+    if (f.shield > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125,211,252,.4)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y - 82, 46, 88, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /* ============================================================
+     写实化攻击特效：仅挥空残影 + 轻微气流
+     命中特效全部移到 hit() 内按需生成
+     ============================================================ */
+  function drawAttackFx(ctx, f, battle) {
+    if (f.state !== 'attack' || !f.move) return;
+    var m = f.move;
+    var ext = moveExt(m);
+    var anim = m.anim || 'punch';
+
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.scale(f.facing, 1);
+    ctx.lineCap = 'round';
+
+    // 写实挥拳：半透明白色残影（拳风）
+    if (ext > 0.05 && ext < 0.9) {
+      var fade = Math.sin(ext * Math.PI);
+      if (anim === 'punch' || anim === 'heavy' || anim === 'grab' || anim === 'impact') {
+        var hx = 26 + 58 * ext, hy = -108;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.18 * fade) + ')';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(24, -104, 28 + 40 * ext, -1.1, 0.4); ctx.stroke();
+        // 拳锋
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.22 * fade) + ')';
+        ctx.beginPath(); ctx.arc(hx, hy, 6 + 4 * fade, 0, Math.PI * 2); ctx.fill();
+      } else if (anim === 'kick' || anim === 'multi') {
+        var fx = 34 + 62 * ext, fy = -62;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.2 * fade) + ')';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(12, -58, 40 + 36 * ext, -0.5, 1.0); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.2 * fade) + ')';
+        ctx.beginPath(); ctx.arc(fx, fy, 6 + 4 * fade, 0, Math.PI * 2); ctx.fill();
+      } else if (anim === 'uppercut') {
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.2 * fade) + ')';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(16, -138, 30 + 24 * ext, -2.2, -0.4); ctx.stroke();
+      } else if (anim === 'dash') {
+        // 冲刺：身后尘土
+        for (var d = 0; d < 4; d++) {
+          var yy = -30 - d * 14;
+          ctx.strokeStyle = 'rgba(200,190,170,' + (0.25 - d * 0.05) + ')';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-20 - d * 8, yy);
+          ctx.lineTo(-80 - d * 16, yy);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  /* ============================================================
+     飞行道具：写实化（简化能量球 / 气弹）
+     ============================================================ */
+  function drawProjectiles(ctx, battle) {
+    ctx.save();
+    for (var i = 0; i < battle.projectiles.length; i++) {
+      var p = battle.projectiles[i];
+      var hue = p.hue;
+
+      // 拖尾：淡
+      for (var k = 1; k <= 5; k++) {
+        ctx.globalAlpha = 0.16 / k;
+        ctx.fillStyle = 'hsl(' + hue + ',70%,60%)';
+        ctx.beginPath();
+        ctx.arc(p.x - p.vx * 0.016 * k, p.y, p.r * (1 - k * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 核心：白 + 淡色
+      var g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.5, 'hsl(' + hue + ',60%,65%)');
+      g.addColorStop(1, 'hsla(' + hue + ',50%,50%,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* ============================================================
+     火花 / 尘土：写实化
+     - size < 10：尘土颗粒
+     - size >= 10：皮肤撞击小闪光（短寿命）
+     ============================================================ */
+  function drawSparks(ctx, battle) {
+    ctx.save();
+    for (var i = 0; i < battle.sparks.length; i++) {
+      var s = battle.sparks[i];
+      var a = Math.max(0, s.life / s.max);
+
+      if (s.size < 10) {
+        // 尘土
+        ctx.globalAlpha = a * 0.55;
+        ctx.fillStyle = s.color;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.size * (1.2 - a * 0.4), 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
+
+      // 撞击小闪光：径向渐变小圆，无星芒
+      var r = s.size * (0.5 + (1 - a) * 0.6);
+      var gg = ctx.createRadialGradient(s.x, s.y, 1, s.x, s.y, r);
+      gg.addColorStop(0, 'rgba(255,255,255,' + (0.8 * a) + ')');
+      gg.addColorStop(0.5, s.color);
+      gg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = a;
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPops(ctx, battle) {
+    for (var i = 0; i < battle.pops.length; i++) {
+      var p = battle.pops[i];
+      var a = Math.min(1, p.life / (p.max * 0.6));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(p.x, p.y);
+      ctx.font = '900 ' + p.size + 'px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(0,0,0,.8)';
+      ctx.strokeText(p.text, 0, 0);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  function drawCombo(ctx, battle) {
+    for (var i = 0; i < 2; i++) {
+      var f = battle.f[i];
+      if (f.combo >= 2 && f.comboTimer > 0) {
+        var x = f.x;
+        var y = f.y - 220;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = '900 26px Impact, "Arial Black", sans-serif';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(0,0,0,.7)';
+        ctx.strokeText(f.combo + ' HIT', x, y);
+        ctx.fillStyle = '#ffe14d';
+        ctx.fillText(f.combo + ' HIT', x, y);
+        ctx.restore();
+      }
+    }
+  }
+
+  /* ============================================================
+     超必杀 · 街霸6风格 3D 运镜演出
+     阶段：
+       0.00 - 0.50  闪黑开场 + 攻击者半身特写推近
+       0.50 - 0.85  镜头切到双方，蓄力
+       0.85 - 1.05  第一段命中（白闪）
+       1.05 - 1.45  慢动作特写第二段
+       1.45 - 2.20  最后一击：红边白闪、击飞、名字砸入
+       2.20 - 2.60  收尾拉开
+     ============================================================ */
+  function superCamera(s) {
+    var t = s.t;
+    var yaw, dist, lookX;
+    if (t < 1.5) {
+      // 开场特写：从攻击者右前方推近
+      var k = t / 1.5;
+      yaw = -0.9 + 0.3 * k;
+      dist = 520 - 200 * k;
+      lookX = 0;
+    } else if (t < 2.0) {
+      // 蓄力：拉远到双方
+      var k2 = (t - 1.5) / 0.5;
+      yaw = -0.6 + 0.2 * k2;
+      dist = 320 + 180 * k2;
+      lookX = 0.2;
+    } else if (t < 2.2) {
+      // 第一段命中
+      yaw = -0.35;
+      dist = 420;
+      lookX = 0;
+    } else if (t < 2.6) {
+      // 慢动作特写：切到受击者
+      var k3 = (t - 2.2) / 0.4;
+      yaw = 0.6 - 0.3 * k3;
+      dist = 380 - 120 * k3;
+      lookX = 0.4;
+    } else if (t < 3.2) {
+      // 最后一击：镜头后仰
+      var k4 = Math.min(1, (t - 2.6) / 0.6);
+      yaw = 0.3 + 0.4 * k4;
+      dist = 260 + 220 * k4;
+      lookX = -0.2;
+    } else if (t < 4.5) {
+      // 特写静止
+      var k5 = Math.min(1, (t - 3.2) / 1.3);
+      yaw = 0.7 + 0.1 * k5;
+      dist = 500;
+      lookX = 0;
+    } else {
+      // 收尾
+      var k6 = Math.min(1, (t - 4.5) / 1.5);
+      yaw = 0.8 - 0.2 * k6;
+      dist = 500 + 200 * k6;
+      lookX = 0;
+    }
+    return { yaw: yaw, dist: dist, lookY: -90, tx: lookX * 200, tz: 0 };
+  }
+
+  function project3(x, y, z, cam) {
+    var cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw);
+    var dx = x - cam.tx, dz = z - cam.tz;
+    var rx = dx * cos - dz * sin;
+    var rz = dx * sin + dz * cos;
+    var depth = cam.dist + rz;
+    var sc = 900 / Math.max(40, depth);
+    return { x: W / 2 + rx * sc, y: H * 0.50 + (y - cam.lookY) * sc, s: sc, depth: depth };
+  }
+
+  function drawRing3D(ctx, cam, wx, wz, y, radius, color, alpha, width) {
+    ctx.beginPath();
+    for (var i = 0; i <= 40; i++) {
+      var a = (i / 40) * Math.PI * 2;
+      var p = project3(wx + Math.cos(a) * radius, y, wz + Math.sin(a) * radius, cam);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 2.5;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFighter3D(ctx, f, battle, cam) {
+    var wx = (f.x - 640) * 0.9;
+    var pr = project3(wx, f.y - GROUND, 0, cam);
+    if (pr.depth < 90) return;
+    ctx.save();
+    ctx.translate(pr.x, pr.y);
+    ctx.transform(1, 0, Math.sin(cam.yaw) * 0.16, 1, 0, 0);
+    ctx.scale(pr.s, pr.s);
+    ctx.translate(-f.x, -f.y);
+    drawFighter(ctx, f, battle);
+    ctx.restore();
+    return pr;
+  }
+
+  function drawSuper3D(ctx, battle, s) {
+    var att = battle.f[s.owner];
+    var def = battle.f[1 - s.owner];
+    var t = s.t;
+    var hue = att.def.hue;
+    var intro = t < 0.5;
+    var mid = t >= 0.5 && t < 1.45;
+    var fin = t >= 1.45 && t < 2.2;
+    var attW = (att.x - 640) * 0.9;
+    var defW = (def.x - 640) * 0.9;
+    var cam = superCamera(s);
+    cam.tx = intro ? attW : (mid ? (attW + defW) * 0.4 : defW);
+    cam.tz = 0;
+
+    // 背景
+    ctx.fillStyle = '#04030a';
+    ctx.fillRect(0, 0, W, H);
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#07040f');
+    sky.addColorStop(0.55, 'hsl(' + hue + ',65%,9%)');
+    sky.addColorStop(1, '#030208');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    var horizon = ctx.createRadialGradient(W / 2, H * 0.48, 20, W / 2, H * 0.48, 620);
+    horizon.addColorStop(0, 'hsla(' + hue + ',95%,48%,.42)');
+    horizon.addColorStop(0.45, 'hsla(' + hue + ',90%,30%,.16)');
+    horizon.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = horizon;
+    ctx.fillRect(0, 0, W, H);
+
+    // 3D 地面网格
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var gz, gx, p1, p2, a;
+    for (gz = -800; gz <= 800; gz += 80) {
+      p1 = project3(-800, 0, gz, cam);
+      p2 = project3(800, 0, gz, cam);
+      if (p1.depth < 80 || p2.depth < 80) continue;
+      a = 0.13 * (1 - Math.min(1, Math.abs(gz) / 900));
+      ctx.strokeStyle = 'hsla(' + hue + ',100%,65%,' + a + ')';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+    for (gx = -720; gx <= 720; gx += 80) {
+      p1 = project3(gx, 0, -800, cam);
+      p2 = project3(gx, 0, 800, cam);
+      if (p1.depth < 80 || p2.depth < 80) continue;
+      a = 0.1 * (1 - Math.min(1, Math.abs(gx) / 900));
+      ctx.strokeStyle = 'hsla(' + hue + ',100%,68%,' + a + ')';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+    // 立体能量柱
+    for (var pi = 0; pi < 6; pi++) {
+      var pxw = (pi % 2 === 0 ? -1 : 1) * (380 + (pi % 3) * 140);
+      var pzw = -420 + (pi % 3) * 420;
+      var b1 = project3(pxw, 0, pzw, cam);
+      var b2 = project3(pxw, -560, pzw, cam);
+      if (b1.depth < 80 || b2.depth < 80) continue;
+      var pg = ctx.createLinearGradient(b1.x, b1.y, b2.x, b2.y);
+      pg.addColorStop(0, 'hsla(' + hue + ',100%,70%,.05)');
+      pg.addColorStop(0.6, 'hsla(' + hue + ',100%,70%,.2)');
+      pg.addColorStop(1, 'hsla(' + hue + ',100%,85%,0)');
+      ctx.strokeStyle = pg;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 地面能量环
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    drawRing3D(ctx, cam, intro ? attW : (attW + defW) / 2, 0, 0, 95 + Math.sin(t * 6) * 10, 'hsl(' + hue + ',100%,70%)', 0.35, 3);
+    for (var hi = 0; hi < s.hits; hi++) {
+      var ht = t - (0.85 + hi * 0.2);
+      if (ht < 0) continue;
+      drawRing3D(ctx, cam, defW, 0, 0, 50 + ht * 760, 'hsl(' + hue + ',100%,78%)', Math.max(0, 0.55 - ht * 0.7), 3);
+    }
+    ctx.restore();
+
+    // 角色
+    var list = intro ? [att] : [att, def];
+    var projected = [];
+    for (var ci = 0; ci < list.length; ci++) {
+      var wx = (list[ci].x - 640) * 0.9;
+      var pr = project3(wx, list[ci].y - GROUND, 0, cam);
+      projected.push({ f: list[ci], pr: pr });
+    }
+    projected.sort(function (a2, b2) { return b2.pr.depth - a2.pr.depth; });
+    for (var cj = 0; cj < projected.length; cj++) drawFighter3D(ctx, projected[cj].f, battle, cam);
+
+    // 3D 粒子
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var qi = 0; qi < 36; qi++) {
+      var ang = qi * 0.55 + t * 2.4;
+      var rad = 90 + (qi % 7) * 26;
+      var qx = attW + Math.cos(ang) * rad;
+      var qz = Math.sin(ang) * rad;
+      var qy = -30 - ((qi * 37) % 170) - Math.sin(t * 3 + qi) * 22;
+      var qp = project3(qx, qy, qz, cam);
+      if (qp.depth < 90) continue;
+      ctx.globalAlpha = 0.25 + (qi % 5) * 0.09;
+      ctx.fillStyle = 'hsl(' + hue + ',100%,78%)';
+      ctx.beginPath(); ctx.arc(qp.x, qp.y, Math.max(1, 2.2 * qp.s * 0.6), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 命中火花（3D）
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var si = 0; si < battle.sparks.length; si++) {
+      var sp = battle.sparks[si];
+      var spa = Math.max(0, sp.life / sp.max);
+      var spp = project3((sp.x - 640) * 0.9, sp.y - GROUND, 0, cam);
+      if (spp.depth < 80) continue;
+      var rr = Math.min(150, sp.size * spp.s * 0.8) * (0.6 + (1 - spa) * 0.7);
+      var sg = ctx.createRadialGradient(spp.x, spp.y, 1, spp.x, spp.y, rr);
+      sg.addColorStop(0, 'rgba(255,255,255,' + (0.9 * spa) + ')');
+      sg.addColorStop(0.4, sp.color);
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = spa;
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(spp.x, spp.y, rr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    for (var pp = 0; pp < battle.pops.length; pp++) {
+      var pop = battle.pops[pp];
+      var ppa = Math.min(1, pop.life / (pop.max * 0.6));
+      var ppp = project3((pop.x - 640) * 0.9, pop.y - GROUND, 0, cam);
+      if (ppp.depth < 80) continue;
+      var fs = Math.max(11, Math.min(64, pop.size * ppp.s * 0.8));
+      ctx.save();
+      ctx.globalAlpha = ppa;
+      ctx.font = '900 ' + fs + 'px Impact, "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(0,0,0,.8)';
+      ctx.strokeText(pop.text, ppp.x, ppp.y);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, ppp.x, ppp.y);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    // 速度线（开场 + 慢动作段加强）
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var hp = project3(attW, -120, 0, cam);
+    var lineA = intro ? 0.55 : (s.slowmo ? 0.45 : 0.2);
+    if (lineA > 0.01) {
+      for (var li = 0; li < 34; li++) {
+        var la = li / 34 * Math.PI * 2 + (intro ? t * 1.6 : 0.4);
+        var r1 = 120 + (li % 4) * 30;
+        var r2 = r1 + 260 + (li % 5) * 70;
+        ctx.strokeStyle = 'hsla(' + hue + ',100%,80%,' + (lineA * (0.4 + (li % 3) * 0.2)) + ')';
+        ctx.lineWidth = 1.5 + (li % 3);
+        ctx.beginPath();
+        ctx.moveTo(hp.x + Math.cos(la) * r1, hp.y + Math.sin(la) * r1);
+        ctx.lineTo(hp.x + Math.cos(la) * r2, hp.y + Math.sin(la) * r2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // 暗角
+    var vig = ctx.createRadialGradient(W / 2, H * 0.5, 220, W / 2, H * 0.5, 760);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,.8)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // 街霸6红边：最后一击时出现
+    if (t >= 2.6 && t < 3.2) {
+      var redA = Math.max(0, 0.7 - Math.abs(t - 2.8) * 1.5);
+      if (redA > 0) {
+        var rg = ctx.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 780);
+        rg.addColorStop(0, 'rgba(255,30,30,0)');
+        rg.addColorStop(1, 'rgba(255,30,30,' + redA + ')');
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    // 电影黑边
+    var endFade = Math.min(1, (s.dur - t) / 0.4);
+    var bar = Math.max(0, 56 * Math.min(1, t / 0.15) * endFade);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, bar);
+    ctx.fillRect(0, H - bar, W, bar);
+
+    // 名字（最后一击时砸入）
+    var slam = Math.min(1, Math.max(0, (t - 2.4) / 0.3));
+    var sc2 = 1 + 0.7 * Math.pow(1 - slam, 2);
+    var nfade = Math.min(1, Math.max(0, (t - 2.3) / 0.15)) * Math.max(0, Math.min(1, (s.dur - t) / 0.4));
+    ctx.save();
+    ctx.globalAlpha = nfade;
+    ctx.translate(W * 0.075, H - 92);
+    ctx.transform(1, 0, -0.13, 1, 0, 0);
+    ctx.scale(sc2, sc2);
+    ctx.textAlign = 'left';
+    ctx.font = '900 17px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = 'hsl(' + hue + ',100%,74%)';
+    ctx.fillText('SUPER ART · 街霸6', 4, -54);
+    ctx.font = '900 62px Impact, "Arial Black", "PingFang SC", sans-serif';
+    ctx.lineWidth = 11;
+    ctx.strokeStyle = 'rgba(0,0,0,.85)';
+    ctx.strokeText(att.def.super.n, 0, 0);
+    var grad = ctx.createLinearGradient(0, -58, 0, 12);
+    grad.addColorStop(0, '#fffbe8');
+    grad.addColorStop(0.55, '#ffffff');
+    grad.addColorStop(1, 'hsl(' + hue + ',100%,62%)');
+    ctx.fillStyle = grad;
+    ctx.fillText(att.def.super.n, 0, 0);
+    ctx.font = '900 15px "PingFang SC", sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,.72)';
+    ctx.fillText(att.def.name + ' · ' + att.def.en, 4, 26);
+    ctx.restore();
+
+    // 蓄力条（开场）
+    if (t < 1.5) {
+      var gp = Math.min(1, t / 1.5);
+      ctx.fillStyle = 'rgba(255,255,255,.14)';
+      ctx.fillRect(W * 0.075, H - bar - 18, W * 0.7, 3);
+      ctx.fillStyle = 'hsl(' + hue + ',100%,66%)';
+      ctx.fillRect(W * 0.075, H - bar - 18, W * 0.7 * gp, 3);
+    }
+
+    // 白闪
+    if (battle.superFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.9, battle.superFlash);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  function draw(ctx, battle, now) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var s = battle.superFx;
+    var sh = battle.shake;
+    if (sh > 0.2) {
+      ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+    }
+
+    if (s) {
+      drawSuper3D(ctx, battle, s);
+      return;
+    }
+
+    drawStage(ctx, battle, now);
+
+    var order = battle.f.slice().sort(function (a, b) { return a.y - b.y; });
+    for (var i = 0; i < order.length; i++) drawFighter(ctx, order[i], battle);
+    for (var j = 0; j < order.length; j++) drawAttackFx(ctx, order[j], battle);
+
+    drawProjectiles(ctx, battle);
+    drawSparks(ctx, battle);
+    drawPops(ctx, battle);
+    drawCombo(ctx, battle);
+
+    if (battle.superFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.85, battle.superFlash);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // 胶片颗粒（极致化）
+    ctx.save();
+    ctx.globalAlpha = 0.03;
+    for (var gi = 0; gi < 40; gi++) {
+      var gx = Math.random() * W;
+      var gy = Math.random() * H;
+      ctx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#000000';
+      ctx.fillRect(gx, gy, 1, 1);
+    }
+    ctx.restore();
+
+    var vig = ctx.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 780);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,.55)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  window.Renderer = { draw: draw, W: W, H: H, GROUND: GROUND };
+})();
