@@ -296,6 +296,31 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 .meter-tag { position: absolute; right: 2px; top: -1px; font-size: 6px; letter-spacing: 1px; color: rgba(10,8,14,.85); font-weight: 900; }
 .subbars.reverse .meter-tag { right: auto; left: 2px; }
 
+/* 技能提示栏：显示冷却 / 驱动是否足够 */
+.skills { display: flex; gap: 4px; margin-top: 6px; }
+.skills.right { justify-content: flex-end; }
+.sk {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 4px;
+  padding: 3px 6px 5px; min-width: 0; max-width: 112px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+  color: #8b8798; font-size: 10px; line-height: 1;
+}
+.sk kbd {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 900; color: #0a0a0f;
+  background: #b9b5c6; padding: 2px 4px; border-radius: 2px; flex: 0 0 auto;
+}
+.sk-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-s { margin-left: auto; font-size: 9px; font-variant-numeric: tabular-nums; color: #6f6b7d; flex: 0 0 auto; }
+.sk-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: #ffe14d; transition: width .08s linear; }
+.sk.ready { border-color: rgba(61,220,151,.55); color: #e3ece7; }
+.sk.ready kbd { background: var(--green); }
+.sk.ready .sk-s { color: var(--green); }
+.sk.ready .sk-bar { background: var(--green); }
+.sk.cool { color: #7d7989; }
+.sk.nodrive { opacity: .55; }
+.sk.nodrive kbd { background: #8a8698; }
+.sk.nodrive .sk-s { color: #ff8b84; }
+
 .hud-center { text-align: center; min-width: 130px; }
 .timer {
   font-family: var(--font-display); font-size: 46px; line-height: .9; letter-spacing: 2px;

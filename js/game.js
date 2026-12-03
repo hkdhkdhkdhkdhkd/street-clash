@@ -332,6 +332,42 @@
   });
 
   /* ---------------- 战斗 HUD ---------------- */
+  var SKILL_KEYS = [['U', 'I', 'O', 'P', 'Q'], ['7', '8', '9', '0', '−']];
+
+  function buildSkillChips(i) {
+    var f = S.battle.f[i];
+    var html = '';
+    f.def.skills.forEach(function (sk, idx) {
+      html += '<div class="sk" data-i="' + idx + '">' +
+        '<kbd>' + SKILL_KEYS[i][idx] + '</kbd>' +
+        '<span class="sk-n">' + sk.n + '</span>' +
+        '<span class="sk-s">就绪</span>' +
+        '<i class="sk-bar"></i></div>';
+    });
+    $('skills-' + i).innerHTML = html;
+  }
+
+  function updateSkillChips(i) {
+    var f = S.battle.f[i];
+    var chips = $('skills-' + i).children;
+    for (var c = 0; c < chips.length; c++) {
+      var sk = f.def.skills[c];
+      if (!sk) { chips[c].style.display = 'none'; continue; }
+      var cd = f.cds[c] || 0;
+      var total = 1.1 + (sk.cd || 0) * 1.6;
+      var cost = sk.c || 0;
+      var chip = chips[c];
+      var ready = cd <= 0 && f.drive >= cost;
+      chip.classList.toggle('ready', ready);
+      chip.classList.toggle('cool', cd > 0);
+      chip.classList.toggle('nodrive', cd <= 0 && f.drive < cost);
+      chip.querySelector('.sk-s').textContent =
+        cd > 0 ? cd.toFixed(1) + 's' : (f.drive < cost ? '驱动不足' : '就绪');
+      chip.querySelector('.sk-bar').style.width =
+        cd > 0 ? ((1 - cd / total) * 100) + '%' : '100%';
+    }
+  }
+
   function setupBattleHUD() {
     var b = S.battle;
     for (var i = 0; i < 2; i++) {
@@ -347,6 +383,7 @@
       var html = '';
       for (var d = 0; d < Fight.MAX_DRIVE; d++) html += '<i><b></b></i>';
       dr.innerHTML = html;
+      buildSkillChips(i);
     }
     els.pips.innerHTML =
       '<span class="pip" data-p="0"></span><span class="pip" data-p="0"></span>' +
@@ -374,6 +411,7 @@
       $('drive-' + i).classList.toggle('burning', f.burned > 0);
       $('meter-fill-' + i).style.width = Math.min(100, f.meter) + '%';
       $('meter-fill-' + i).parentElement.classList.toggle('full', f.meter >= 100);
+      updateSkillChips(i);
     }
     var t = Math.ceil(b.time);
     els.timer.textContent = t < 10 ? '0' + t : String(t);
