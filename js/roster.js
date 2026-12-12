@@ -56,15 +56,15 @@ window.ROSTER = [
   },
   {
     id: 'zangief', name: '桑吉尔夫', en: 'ZANGIEF', style: '红色旋风摔角', tag: '重装', kanji: '螺旋', hue: 0,
-    hp: 112, atk: 12, def: 11, spd: 5,
+    hp: 98, atk: 10, def: 9, spd: 4,
     skills: [
-      { n: '螺旋打桩', c: 1, cd: 1, p: 1.9, e: ['unguard'], d: '无法防御的摔投技' },
-      { n: '双截踢', c: 0, cd: 1, p: 0.9, e: ['multi'], d: '重腿两段' },
-      { n: '钢铁之躯', c: 0, cd: 2, p: 0, e: ['armor', 'defUp'], d: '硬化肌肉，下次伤害减半' },
-      { n: '巨熊抱', c: 2, cd: 3, p: 2.2, e: ['unguard', 'stun'], d: '熊抱重摔，无视防御并眩晕' },
-      { n: '螺旋打桩机', c: 2, cd: 3, p: 2.4, range: 104, throwDist: 205, e: ['unguard', 'throw', 'stun'], d: '抓取后原地打桩摔，眩晕对手' }
+      { n: '螺旋打桩', c: 1, cd: 2, p: 1.4, e: ['unguard'], d: '无法防御的摔投技' },
+      { n: '双截踢', c: 0, cd: 1, p: 0.75, e: ['multi'], d: '重腿两段' },
+      { n: '钢铁之躯', c: 0, cd: 3, p: 0, e: ['armor', 'defUp'], d: '硬化肌肉，短时间减伤' },
+      { n: '巨熊抱', c: 2, cd: 4, p: 1.7, e: ['unguard', 'stun'], d: '熊抱重摔，无视防御并眩晕' },
+      { n: '螺旋打桩机', c: 2, cd: 4, p: 1.9, range: 92, throwDist: 170, e: ['unguard', 'throw', 'stun'], d: '抓取后原地打桩摔，眩晕对手' }
     ],
-    super: { n: '终极原子弹', p: 3.3, e: ['unguard', 'lifesteal'], d: '超必杀 · 螺旋打桩机终极版' }
+    super: { n: '终极原子弹', p: 2.8, e: ['unguard', 'lifesteal'], d: '超必杀 · 螺旋打桩机终极版' }
   },
   {
     id: 'dhalsim', name: '达尔锡', en: 'DHALSIM', style: '瑜伽术', tag: '远程', kanji: '瑜伽', hue: 30,
@@ -125,15 +125,15 @@ window.ROSTER = [
   },
   {
     id: 'vega', name: '巴洛克', en: 'VEGA', style: '爪术', tag: '技巧', kanji: '爪牙', hue: 320,
-    hp: 92, atk: 11, def: 8, spd: 12,
+    hp: 100, atk: 12, def: 9, spd: 13,
     skills: [
-      { n: '爪击', c: 0, cd: 0, p: 1.1, e: ['bleed'], d: '钢爪撕裂，造成流血' },
-      { n: '空中爪', c: 1, cd: 1, p: 1.5, e: ['pierce'], d: '空中扑击，穿透防御' },
-      { n: '蛇形闪避', c: 0, cd: 2, p: 0, e: ['counter', 'defUp'], d: '蛇形身法，进入反击姿态' },
-      { n: '血色十字', c: 2, cd: 3, p: 1.9, e: ['bleed'], d: '十字斩，重创并流血' },
-      { n: '血色收割', c: 1, cd: 2, p: 1.3, k: 'pull', range: 210, e: ['pull', 'bleed'], d: '爪链拉近对手并造成流血' }
+      { n: '爪击', c: 0, cd: 0, p: 1.25, e: ['bleed'], d: '钢爪撕裂，造成流血' },
+      { n: '空中爪', c: 1, cd: 1, p: 1.7, e: ['pierce'], d: '空中扑击，穿透防御' },
+      { n: '蛇形闪避', c: 0, cd: 1, p: 0, e: ['counter', 'defUp'], d: '蛇形身法，进入反击姿态' },
+      { n: '血色十字', c: 2, cd: 2, p: 2.1, e: ['bleed'], d: '十字斩，重创并流血' },
+      { n: '血色收割', c: 1, cd: 2, p: 1.5, k: 'pull', range: 210, e: ['pull', 'bleed'], d: '爪链拉近对手并造成流血' }
     ],
-    super: { n: '血之华尔兹', p: 2.8, e: ['multi', 'bleed'], d: '超必杀 · 华丽而致命的爪舞' }
+    super: { n: '血之华尔兹', p: 3.1, e: ['multi', 'bleed'], d: '超必杀 · 华丽而致命的爪舞' }
   },
   {
     id: 'balrog', name: '拜森', en: 'BALROG', style: '拳击', tag: '速攻', kanji: '铁拳', hue: 210,
