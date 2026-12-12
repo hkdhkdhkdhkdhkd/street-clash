@@ -51,7 +51,7 @@
       state: 'idle', stateT: 0, move: null,
       hitstun: 0, blockstun: 0, stun: 0, invuln: 0, armor: 0, parry: 0,
       counter: 0, rush: 0, shield: 0, atkBuff: 0, defBuff: 0, regen: 0,
-      dots: [], cds: [0, 0, 0, 0],
+      dots: [], cds: [0, 0, 0, 0, 0], reflect: 0, slowT: 0,
       crouch: false, airborne: false, airJumps: 0, walkV: 0, thrown: 0, throwTargetX: null,
       combo: 0, comboTimer: 0, hitFlash: 0,
       animT: Math.random() * 4, walkT: 0,
@@ -76,6 +76,7 @@
 
   function skillKind(sk) {
     var e = sk.e || [];
+    if (sk.k) return sk.k;
     if (!sk.p) return 'buff';
     if (e.indexOf('multi') >= 0) return 'multi';
     if (e.indexOf('unguard') >= 0 && sk.p >= 1.7) return 'grab';
@@ -183,6 +184,8 @@
     f.rush = Math.max(0, f.rush - dt);
     f.invuln = Math.max(0, f.invuln - dt);
     f.parry = Math.max(0, f.parry - dt);
+    f.reflect = Math.max(0, f.reflect - dt);
+    f.slowT = Math.max(0, f.slowT - dt);
     f.comboTimer = Math.max(0, f.comboTimer - dt);
     f.thrown = Math.max(0, f.thrown - dt);
     if (f.comboTimer <= 0) f.combo = 0;
@@ -327,6 +330,18 @@
         this.spawnProjectile(f, m);
       }
 
+      // 瞬移背袭：闪到对手背后
+      if (m.teleportAt != null && !m.tpDone && m.t >= m.teleportAt) {
+        m.tpDone = true;
+        f.x = clamp(opp.x + (opp.x >= f.x ? -46 : 46), STAGE_L, STAGE_R);
+        f.facing = opp.x >= f.x ? 1 : -1;
+        this.sparks.push({
+          x: f.x, y: f.y - 110, vx: 0, vy: -40, life: .35, max: .35,
+          color: 'hsl(' + f.def.hue + ',90%,72%)', size: 34, g: 0
+        });
+        if (window.SFX && window.SFX.dash) window.SFX.dash();
+      }
+
       if (m.dmg > 0 && m.t >= m.startup && m.t <= m.startup + m.active) {
         if (m.multi) {
           if (m.nextHit == null || m.t >= m.nextHit) {
@@ -396,7 +411,7 @@
     var dir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
     if (dir !== 0) {
       // 加速度移动：起步与转向更顺滑
-      var top = (225 + f.def.spd * 8) * (dir === f.facing ? 1 : 0.78);
+      var top = (225 + f.def.spd * 8) * (dir === f.facing ? 1 : 0.78) * (f.slowT > 0 ? 0.55 : 1);
       f.walkV += (dir * top - f.walkV) * Math.min(1, dt * 16);
       f.x += f.walkV * dt;
       f.state = 'walk'; f.walkT += dt;
@@ -458,13 +473,14 @@
     f.cds[idx] = 1.1 + (sk.cd || 0) * 1.6;
     f.meter = Math.min(MAX_METER, f.meter + 7);
 
-    if (kind === 'buff') {
+    if (kind === 'buff' || kind === 'reflect') {
       f.move = {
         name: sk.n, t: 0, hasHit: true, dmg: 0, startup: .12, active: .01, recovery: .42,
         total: .55, anim: 'buff', kind: 'buff', isSkill: true, effects: e
       };
       f.state = 'attack';
       this.applySelf(f, e);
+      if (kind === 'reflect') f.reflect = 1.6 + (sk.reflect || 0);
       this.pops.push({ x: f.x, y: f.y - 190, vy: -50, life: .9, max: .9, text: sk.n, color: 'hsl(' + f.def.hue + ',90%,70%)', size: 18 });
       return;
     }
@@ -494,6 +510,22 @@
       m.dmg = sk.p * 12.5; m.range = 84; m.y = -196; m.h = 130;
       m.kb = 120; m.hitstun = .42; m.launch = -560; m.anim = 'uppercut';
       f.invuln = Math.max(f.invuln, .26);
+    } else if (kind === 'teleport') {
+      // 瞬移背袭：起手瞬间闪到对手身后，命中不可防御
+      m.startup = .16; m.active = .1; m.recovery = .4; m.total = .66;
+      m.dmg = sk.p * 12.5; m.range = 96; m.y = -158; m.h = 96;
+      m.kb = 210; m.hitstun = .48; m.unblockable = true;
+      m.anim = 'rush'; m.teleportAt = .16;
+    } else if (kind === 'pull') {
+      // 拖拽：远距离命中后把对手拉到身前
+      m.startup = .14; m.active = .1; m.recovery = .42; m.total = .66;
+      m.dmg = sk.p * 11; m.range = sk.range || 190; m.y = -152; m.h = 100;
+      m.kb = 0; m.hitstun = .5; m.anim = 'cast'; m.pull = true;
+    } else if (kind === 'slow') {
+      // 定身波：飞行道具命中后减速对手
+      m.startup = .18; m.active = .05; m.recovery = .42; m.total = .65;
+      m.projectile = true; m.spawnAt = .18; m.dmg = sk.p * 9;
+      m.pspd = 520; m.radius = 18; m.anim = 'cast';
     } else {
       m.startup = .12; m.active = .08; m.recovery = .32; m.total = .52;
       m.dmg = sk.p * 12.5; m.range = 110; m.y = -158; m.h = 96;
@@ -658,6 +690,17 @@
       if (p.life <= 0 || p.x < STAGE_L - 60 || p.x > STAGE_R + 60) { p.dead = true; continue; }
 
       var def = this.f[1 - p.owner];
+      // 反射架势：把飞行道具弹回去
+      if (def.reflect > 0 && def.hp > 0 && overlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, hurtboxOf(def))) {
+        p.owner = def.player;
+        p.vx = -p.vx * 1.15;
+        p.dmg *= 1.25;
+        p.x += p.vx * dt * 2;
+        this.sparks.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: .35, max: .35, color: '#cbb6ff', size: 30, g: 0 });
+        this.pops.push({ x: def.x, y: def.y - 200, vy: -40, life: .7, max: .7, text: '反射', color: '#cbb6ff', size: 16 });
+        if (window.SFX) window.SFX.block();
+        continue;
+      }
       if (def.hp > 0 && overlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, hurtboxOf(def))) {
         p.dead = true;
         this.hit(this.f[p.owner], def, {
@@ -830,6 +873,17 @@
         def.dots.push({ type: 'bleed', dps: 3, timer: 3.4, tick: 0 });
       } else if (x === 'stun') {
         def.stun = Math.max(def.stun, 1.05 * superResist);
+      } else if (x === 'pull') {
+        // 拖拽：把对手拉到施术者身前
+        def.x = clamp(att.x + att.facing * 72, STAGE_L + 20, STAGE_R - 20);
+        def.vx = 0; def.vy = 0; def.airborne = false;
+        def.hitstun = Math.max(def.hitstun, .5 * superResist);
+        def.state = 'hit';
+        def.facing = def.x >= att.x ? 1 : -1;
+        this.pops.push({ x: def.x, y: def.y - 200, vy: -40, life: .7, max: .7, text: '拖拽', color: '#ffffff', size: 15 });
+      } else if (x === 'slow') {
+        def.slowT = Math.max(def.slowT, 2.2);
+        this.pops.push({ x: def.x, y: def.y - 196, vy: -40, life: .8, max: .8, text: '定身', color: 'hsl(' + att.def.hue + ',90%,75%)', size: 15 });
       } else if (x === 'lifesteal') {
         this.heal(att, dmg * 0.45);
       } else if (x === 'throw') {
