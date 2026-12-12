@@ -440,6 +440,30 @@ window.ROSTER = [
       { n: '过肩摔', c: 1, cd: 2, p: 2.05, range: 134, throwDist: 178, e: ['unguard', 'throw', 'driveDrain'], d: '大范围抓取，过肩摔到身后，无视防御并削减 1 格驱动' }
     ],
     super: { n: '醉龙奥义', p: 3.4, e: ['unguard', 'lifesteal'], d: '超必杀 · 醉龙奥义', anim: 'drunken' }
+  },
+  {
+    id: 'yuxiangwei', name: '余祥伪', en: 'CHOUCHOU', style: '臭气格斗 · 臭臭', tag: '技巧', kanji: '臭', hue: 78,
+    hp: 94, atk: 11, def: 9, spd: 11,
+    skills: [
+      { n: '臭气连打', c: 0, cd: 0, p: 1.15, e: ['multi'], d: '贴身连打，带起一阵臭气' },
+      { n: '隔夜袜弹', c: 1, cd: 2, p: 1.2, k: 'slow', e: ['slow'], d: '扔出隔夜袜，命中后对手被熏得减速' },
+      { n: '捂鼻闪避', c: 0, cd: 2, p: 0, e: ['counter', 'defUp'], d: '捂住鼻子后撤，进入反击姿态' },
+      { n: '臭屁云', c: 1, cd: 2, p: 1.5, e: ['burn', 'driveDrain'], d: '臭气云持续灼伤，并削减 1 格驱动' },
+      { n: '臭气背摔', c: 1, cd: 3, p: 1.9, range: 118, throwDist: 162, e: ['unguard', 'throw', 'stun'], d: '抓取后把对手熏晕并摔到身后' }
+    ],
+    super: { n: '万臭归宗', p: 3.0, e: ['unguard', 'slow'], d: '超必杀 · 全场臭气爆发，命中后减速' }
+  },
+  {
+    id: 'zhengguyuan', name: '正骨元', en: 'XIAO ZHENG', style: '正骨推拿 · 小证', tag: '重装', kanji: '正骨', hue: 42,
+    hp: 106, atk: 12, def: 11, spd: 8,
+    skills: [
+      { n: '正骨推拿', c: 0, cd: 0, p: 1.2, e: ['driveDrain'], d: '推拿手法压制，削减对手 1 格驱动' },
+      { n: '颈椎复位', c: 1, cd: 1, p: 1.6, e: ['stun'], d: '一记颈椎复位，命中后眩晕' },
+      { n: '关节锁定', c: 2, cd: 2, p: 2.0, e: ['unguard', 'stun'], d: '锁住关节，无视防御并眩晕' },
+      { n: '正骨铁壁', c: 0, cd: 2, p: 0, e: ['armor', 'defUp'], d: '绷紧筋骨，短时间减伤' },
+      { n: '骨裂连击', c: 1, cd: 2, p: 1.6, e: ['multi', 'bleed'], d: '连续按击，造成流血' }
+    ],
+    super: { n: '全身正骨', p: 3.1, e: ['unguard', 'stun'], d: '超必杀 · 从头到脚的正骨连打' }
   }
 ];
 
@@ -491,5 +515,5 @@ window.SUPER_ANIM = {
   fuerte: 'fuerte', cody: 'cody', guy: 'tatsumaki', ibuki: 'ibuki',
   makoto: 'makoto', deejay: 'deejay', hawk: 'hawk', feilong: 'hadouken',
   adon: 'adon', nash: 'sonic', urien: 'urien', elena: 'elena',
-  luke: 'luke', jamie: 'jamie'
+  luke: 'luke', jamie: 'jamie', yuxiangwei: 'stink', zhengguyuan: 'bone'
 };

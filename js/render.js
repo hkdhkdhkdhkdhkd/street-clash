@@ -349,6 +349,20 @@
         p.crouch = true; p.crouchY = 14;
         p.rot = Math.sin(st * 6) * 0.2;
         p.frontArm = { elbow: { x: 20, y: -100 }, hand: { x: 40, y: -110 } };
+      } else if (anim === 'stink') {
+        // 余祥伪：臭气爆发，双手下压扇出臭浪
+        p.crouch = true; p.crouchY = 10;
+        p.rot = Math.sin(st * 7) * 0.12;
+        p.frontArm = { elbow: { x: 34, y: -118 }, hand: { x: 56, y: -92 } };
+        p.backArm = { elbow: { x: -28, y: -114 }, hand: { x: -10, y: -142 } };
+        p.head.y -= 4;
+      } else if (anim === 'bone') {
+        // 正骨元：正骨发力，双手交错按压
+        p.crouch = true; p.crouchY = 16;
+        p.lean = 0.16;
+        p.frontArm = { elbow: { x: 26, y: -108 }, hand: { x: 46, y: -128 } };
+        p.backArm = { elbow: { x: -24, y: -102 }, hand: { x: -46, y: -84 } };
+        p.frontLeg.knee = { x: 22, y: -56 }; p.frontLeg.foot = { x: 32, y: -64 };
       } else {
         // 默认
         p.crouch = true; p.crouchY = 18;
