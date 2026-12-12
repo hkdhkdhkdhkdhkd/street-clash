@@ -349,6 +349,14 @@
         p.crouch = true; p.crouchY = 14;
         p.rot = Math.sin(st * 6) * 0.2;
         p.frontArm = { elbow: { x: 20, y: -100 }, hand: { x: 40, y: -110 } };
+      } else if (anim === 'king') {
+        // 豪轲栋：霸王临世，一手上举握拳、一手前指
+        p.crouch = false;
+        p.lean = -0.12;
+        p.frontArm = { elbow: { x: 30, y: -128 }, hand: { x: 34, y: -196 } };
+        p.backArm = { elbow: { x: -26, y: -102 }, hand: { x: -58, y: -96 } };
+        p.head.y -= 6;
+        p.rot = Math.sin(st * 4) * 0.06;
       } else if (anim === 'stink') {
         // 余祥伪：臭气爆发，双手下压扇出臭浪
         p.crouch = true; p.crouchY = 10;

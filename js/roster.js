@@ -464,6 +464,18 @@ window.ROSTER = [
       { n: '骨裂连击', c: 1, cd: 2, p: 1.6, e: ['multi', 'bleed'], d: '连续按击，造成流血' }
     ],
     super: { n: '全身正骨', p: 3.1, e: ['unguard', 'stun'], d: '超必杀 · 从头到脚的正骨连打' }
+  },
+  {
+    id: 'haokedong', name: '豪轲栋', en: 'HAO KEDONG', style: '全能霸王流 · T0', tag: '均衡', kanji: '霸王', hue: 268,
+    hp: 118, atk: 14, def: 13, spd: 14,
+    skills: [
+      { n: '霸王拳', c: 1, cd: 0, p: 1.8, e: ['pierce'], d: '穿透防御的霸王重拳（T0）' },
+      { n: '天龙脚', c: 1, cd: 1, p: 1.7, e: ['counter'], d: '对空升天脚，命中后进入反击姿态' },
+      { n: '全能架势', c: 0, cd: 1, p: 0, e: ['atkUp', 'defUp', 'armor', 'regen'], d: '同时提升攻防、减伤并持续回复' },
+      { n: '破界一击', c: 2, cd: 2, p: 2.2, e: ['unguard', 'stun'], d: '无视格挡的一击，命中眩晕' },
+      { n: '王者连斩', c: 1, cd: 2, p: 2.0, k: 'teleport', e: ['unguard', 'bleed'], d: '瞬移到对手背后三段斩，可造成流血' }
+    ],
+    super: { n: '霸者天临', p: 3.6, e: ['unguard', 'lifesteal', 'stun'], d: '超必杀 · 霸者天临，无视防御、吸血并眩晕' }
   }
 ];
 
@@ -515,5 +527,5 @@ window.SUPER_ANIM = {
   fuerte: 'fuerte', cody: 'cody', guy: 'tatsumaki', ibuki: 'ibuki',
   makoto: 'makoto', deejay: 'deejay', hawk: 'hawk', feilong: 'hadouken',
   adon: 'adon', nash: 'sonic', urien: 'urien', elena: 'elena',
-  luke: 'luke', jamie: 'jamie', yuxiangwei: 'stink', zhengguyuan: 'bone'
+  luke: 'luke', jamie: 'jamie', yuxiangwei: 'stink', zhengguyuan: 'bone', haokedong: 'king'
 };
