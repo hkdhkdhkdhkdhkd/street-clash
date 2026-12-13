@@ -438,9 +438,10 @@
     }
 
     var hue = f.def.hue;
-    var suit = 'hsl(' + hue + ',55%,42%)';
-    var suitDark = 'hsl(' + hue + '45%,28%)';
-    var skin = '#e6b489';
+    var king = f.def.id === 'haokedong';
+    var suit = king ? '#f2c53d' : 'hsl(' + hue + ',55%,42%)';
+    var suitDark = king ? '#6b3fa8' : 'hsl(' + hue + '45%,28%)';
+    var skin = king ? '#f6d3b2' : '#e6b489';
     var p = poseOf(f);
 
     ctx.save();
@@ -473,6 +474,49 @@
     if (p.rot) ctx.rotate(p.rot);
     if (f.state === 'ko') ctx.translate(0, 26);
     if (p.lean) ctx.rotate(p.lean * 0.35);
+
+    // 豪轲栋皮肤：霸王金甲 + 紫金披风 + 光环
+    if (king) {
+      var wave = Math.sin(battle.t * 5) * 8;
+      // 脚下金色光轮
+      var kg = ctx.createRadialGradient(0, -6, 6, 0, -6, 74);
+      kg.addColorStop(0, 'rgba(255,214,90,.55)');
+      kg.addColorStop(0.6, 'rgba(255,190,60,.16)');
+      kg.addColorStop(1, 'rgba(255,170,40,0)');
+      ctx.fillStyle = kg;
+      ctx.beginPath(); ctx.ellipse(0, -4, 70, 20, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,224,120,' + (0.35 + Math.sin(battle.t * 6) * 0.12) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, -4, 58 + Math.sin(battle.t * 4) * 4, 15, 0, 0, Math.PI * 2); ctx.stroke();
+      // 披风（紫金，随风摆动）
+      ctx.fillStyle = '#4a1f7a';
+      ctx.beginPath();
+      ctx.moveTo(-16, p.shoulder.y - 4);
+      ctx.quadraticCurveTo(-52 - wave, p.hip.y + 6, -66 - wave * 1.6, p.hip.y + 62);
+      ctx.quadraticCurveTo(-30, p.hip.y + 40, -4, p.hip.y + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,205,80,.35)';
+      ctx.beginPath();
+      ctx.moveTo(-16, p.shoulder.y - 4);
+      ctx.quadraticCurveTo(-44 - wave * 0.7, p.hip.y + 2, -58 - wave, p.hip.y + 34);
+      ctx.quadraticCurveTo(-34, p.hip.y + 22, -8, p.hip.y + 8);
+      ctx.closePath();
+      ctx.fill();
+      // 背后金色气焰
+      ctx.globalCompositeOperation = 'lighter';
+      for (var kf = 0; kf < 5; kf++) {
+        var fa = battle.t * 3 + kf * 1.1;
+        var fx2 = Math.sin(fa) * 26;
+        var fh = 40 + Math.sin(fa * 1.7) * 18;
+        ctx.fillStyle = 'rgba(255,205,70,' + (0.12 + Math.sin(fa) * 0.05) + ')';
+        ctx.beginPath();
+        ctx.moveTo(fx2 - 9, -62);
+        ctx.quadraticCurveTo(fx2, -62 - fh, fx2 + 9, -62);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
 
     // 后腿
     limb(ctx, p.hip.x - 8, p.hip.y, p.backLeg.knee.x, p.backLeg.knee.y, 14, suitDark);
@@ -534,6 +578,27 @@
     // 眼睛
     ctx.fillStyle = '#0d0d12';
     ctx.fillRect(p.head.x + 7, p.head.y - 3, 4, 3);
+
+    // 豪轲栋皮肤：王冠 + 金色发光眼 + 肩甲
+    if (king) {
+      ctx.fillStyle = '#ffd54a';
+      ctx.beginPath();
+      ctx.moveTo(p.head.x - 15, p.head.y - 15);
+      ctx.lineTo(p.head.x - 11, p.head.y - 32);
+      ctx.lineTo(p.head.x - 4, p.head.y - 19);
+      ctx.lineTo(p.head.x + 2, p.head.y - 34);
+      ctx.lineTo(p.head.x + 8, p.head.y - 19);
+      ctx.lineTo(p.head.x + 14, p.head.y - 30);
+      ctx.lineTo(p.head.x + 15, p.head.y - 14);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff4d6d';
+      ctx.beginPath(); ctx.arc(p.head.x, p.head.y - 16, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,220,90,.95)';
+      ctx.fillRect(p.head.x + 6, p.head.y - 4, 9, 4);
+      ctx.fillStyle = '#ffcf45';
+      ctx.beginPath(); ctx.ellipse(p.shoulder.x - 10, p.shoulder.y + 4, 13, 8, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(p.shoulder.x + 12, p.shoulder.y + 4, 13, 8, 0.3, 0, Math.PI * 2); ctx.fill();
+    }
 
     // 前臂
     limb(ctx, p.shoulder.x + 10, p.shoulder.y + 6, p.frontArm.elbow.x, p.frontArm.elbow.y, 12, suit);
@@ -641,6 +706,38 @@
           ctx.stroke();
         }
       }
+    }
+    // 豪轲栋：金色冲击环 + 降维光刃 + 地面碎裂（夸张化技能表现）
+    if (f.def.id === 'haokedong' && ext > 0.02 && ext < 1) {
+      var kfade = Math.sin(Math.min(1, ext) * Math.PI);
+      ctx.globalCompositeOperation = 'lighter';
+      for (var kr = 0; kr < 3; kr++) {
+        var krr = 30 + ext * (120 + kr * 55);
+        ctx.strokeStyle = 'rgba(255,206,80,' + ((0.5 - kr * 0.13) * kfade).toFixed(3) + ')';
+        ctx.lineWidth = 6 - kr * 1.5;
+        ctx.beginPath();
+        ctx.arc(20, -104, krr, -1.3, 0.6);
+        ctx.stroke();
+      }
+      for (var ks = 0; ks < 5; ks++) {
+        var ka = -1.2 + ks * 0.42;
+        ctx.strokeStyle = 'rgba(255,240,170,' + (0.35 * kfade).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(20 + Math.cos(ka) * 18, -104 + Math.sin(ka) * 18);
+        ctx.lineTo(20 + Math.cos(ka) * (150 + ext * 120), -104 + Math.sin(ka) * (150 + ext * 120));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,214,110,' + (0.4 * kfade).toFixed(3) + ')';
+      ctx.lineWidth = 3;
+      for (var kc = 0; kc < 4; kc++) {
+        var kca = -0.9 + kc * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(kca) * 92, Math.sin(kca) * 22 + 4);
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'source-over';
     }
     ctx.restore();
   }
@@ -918,6 +1015,60 @@
       var ht = t - (0.85 + hi * 0.2);
       if (ht < 0) continue;
       drawRing3D(ctx, cam, defW, 0, 0, 50 + ht * 760, 'hsl(' + hue + ',100%,78%)', Math.max(0, 0.55 - ht * 0.7), 3);
+    }
+    if (att.def.id === 'haokedong') {
+      // 霸王领域：八根金色天柱 + 闪电 + 王冠光印（降维级演出）
+      var li, la, lx, lz, lb1, lb2, lg;
+      for (li = 0; li < 8; li++) {
+        la = battle.t * 0.7 + li * Math.PI / 4;
+        lx = defW + Math.cos(la) * 240;
+        lz = Math.sin(la) * 240;
+        lb1 = project3(lx, 0, lz, cam);
+        lb2 = project3(lx, -980, lz, cam);
+        if (lb1.depth < 80 || lb2.depth < 80) continue;
+        lg = ctx.createLinearGradient(lb1.x, lb1.y, lb2.x, lb2.y);
+        lg.addColorStop(0, 'rgba(255,214,90,0)');
+        lg.addColorStop(0.5, 'rgba(255,206,80,.42)');
+        lg.addColorStop(1, 'rgba(255,246,190,.9)');
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(lb1.x, lb1.y); ctx.lineTo(lb2.x, lb2.y); ctx.stroke();
+      }
+      // 闪电
+      for (li = 0; li < 5; li++) {
+        var sd = project3(defW + (li - 2) * 70, 0, 0, cam);
+        var st2 = project3(defW + (li - 2) * 70, -900, 0, cam);
+        if (sd.depth < 80 || st2.depth < 80) continue;
+        ctx.strokeStyle = 'rgba(255,248,200,' + (0.35 + Math.sin(battle.t * 40 + li) * 0.25).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(st2.x, st2.y);
+        var steps = 7;
+        for (var sg = 1; sg <= steps; sg++) {
+          var fy2 = st2.y + (sd.y - st2.y) * (sg / steps);
+          var jit = Math.sin(battle.t * 33 + sg * 2.1 + li * 1.7) * 26 * (sg % 2 ? 1 : -1);
+          ctx.lineTo(st2.x + jit, fy2);
+        }
+        ctx.stroke();
+      }
+      // 王冠光印
+      var cpx = project3(defW, -760, 0, cam);
+      if (cpx.depth > 80) {
+        var cs = 120 + Math.sin(battle.t * 3) * 10;
+        ctx.fillStyle = 'rgba(255,214,90,.28)';
+        ctx.beginPath();
+        ctx.moveTo(cpx.x - cs, cpx.y + cs * 0.35);
+        ctx.lineTo(cpx.x - cs * 0.55, cpx.y - cs * 0.35);
+        ctx.lineTo(cpx.x - cs * 0.2, cpx.y + cs * 0.05);
+        ctx.lineTo(cpx.x, cpx.y - cs * 0.55);
+        ctx.lineTo(cpx.x + cs * 0.2, cpx.y + cs * 0.05);
+        ctx.lineTo(cpx.x + cs * 0.55, cpx.y - cs * 0.35);
+        ctx.lineTo(cpx.x + cs, cpx.y + cs * 0.35);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,240,180,.55)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
     }
     ctx.restore();
 

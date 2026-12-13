@@ -466,6 +466,8 @@
     if (!sk) return;
     var cost = sk.c || 0;
     if (f.drive < cost) return;
+    // 豪轲栋：出手即震屏（降维打击演出）
+    if (f.def.id === 'haokedong') this.shake = Math.max(this.shake || 0, 9);
     var e = sk.e || [];
     var kind = skillKind(sk);
     this.spendDrive(f, cost);
