@@ -371,6 +371,36 @@
     }
   }
 
+  var KEYGUIDE = {
+    0: { left: 'A', right: 'D', up: 'W', down: 'S', light: 'J', heavy: 'K', kick: 'L', impact: 'E', parry: 'R', rush: 'F', super: '空格', burst: 'T', skills: ['U', 'I', 'O', 'P', 'Q'] },
+    1: { left: '←', right: '→', up: '↑', down: '↓', light: '1', heavy: '2', kick: '3', impact: '4', parry: '5', rush: '6', super: '回车', burst: '=', skills: ['7', '8', '9', '0', '-'] }
+  };
+
+  function skillNameFor(f, idx) {
+    if (idx === 4 && f.burstT > 0) {
+      if (f.def.id === 'haokedong') return '瞬影过肩摔';
+      if (f.def.id === 'jamie') return '醉龙过肩摔';
+    }
+    return f.def.skills[idx] ? f.def.skills[idx].n : '';
+  }
+
+  // 键位提示：按当前角色实时生成（含技能名、爆发形态）
+  function buildCtrl(i) {
+    var f = S.battle.f[i], k = KEYGUIDE[i];
+    var list = f.def.skills.map(function (sk, idx) { return k.skills[idx] + ' ' + skillNameFor(f, idx); }).join(' · ');
+    var burstTxt = '';
+    if (f.def.burst) {
+      var st = f.burstT > 0 ? '爆发中 ' + f.burstT.toFixed(1) + 's' : f.meter >= 100 ? '爆发形态 ' + k.burst + ' 就绪' : '爆发形态 ' + k.burst + ' ' + f.def.burst.n;
+      burstTxt = ' · <em class="kg-burst' + (f.burstT > 0 ? ' on' : f.meter >= 100 ? ' ready' : '') + '">' + st + '</em>';
+    }
+    document.getElementById('ctrl-' + i).innerHTML =
+      '<b>P' + (i + 1) + ' ' + f.def.name + '</b>' +
+      '<span>移动 ' + k.left + '/' + k.right + ' · 跳 ' + k.up + ' · 蹲 ' + k.down + '</span>' +
+      '<span>轻拳 ' + k.light + ' · 重拳 ' + k.heavy + ' · 踢 ' + k.kick + '</span>' +
+      '<span>技能 ' + list + '</span>' +
+      '<span>驱动爆发 ' + k.impact + ' · 招架 ' + k.parry + ' · 冲刺 ' + k.rush + ' · 超必杀 ' + k.super + burstTxt + '</span>';
+  }
+
   function setupBattleHUD() {
     var b = S.battle;
     for (var i = 0; i < 2; i++) {
@@ -387,6 +417,7 @@
       for (var d = 0; d < Fight.MAX_DRIVE; d++) html += '<i><b></b></i>';
       dr.innerHTML = html;
       buildSkillChips(i);
+      buildCtrl(i);
     }
     els.pips.innerHTML =
       '<span class="pip" data-p="0"></span><span class="pip" data-p="0"></span>' +
@@ -413,6 +444,10 @@
       }
       $('drive-' + i).classList.toggle('burning', f.burned > 0);
       $('meter-fill-' + i).style.width = Math.min(100, f.meter) + '%';
+      // 键位提示：爆发状态或能量满时刷新（技能名会随爆发形态变化）
+      var sig = (f.burstT > 0 ? 'b' : '') + (f.meter >= 100 ? 'm' : '');
+      S.ctrlSig = S.ctrlSig || {};
+      if (S.ctrlSig[i] !== sig) { S.ctrlSig[i] = sig; buildCtrl(i); }
       $('meter-fill-' + i).parentElement.classList.toggle('full', f.meter >= 100);
       updateSkillChips(i);
     }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=1.8.1">
+<link rel="stylesheet" href="style.css?v=1.8.2">
 </head>
 <body>
 <div id="app">
@@ -38,7 +38,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">41 名角色 · 每人 4~5 个专属技能 + 超必杀 · 豪轲栋/杰米独有爆发形态 · 三局两胜</div>
-      <div class="version-line">V1.8.1 · 更新于 2026-12-13 16:54</div>
+      <div class="version-line">V1.8.2 · 更新于 2026-12-13 17:03</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -124,7 +124,7 @@
     </div>
 
     <div class="battle-foot">
-      <div class="ctrl-block p1">
+      <div class="ctrl-block p1" id="ctrl-0">
         <b>P1</b>
         <span>移动 A/D · 跳 W · 蹲 S</span>
         <span>轻拳 J · 重拳 K · 踢 L</span>
@@ -132,7 +132,7 @@
         <span>爆发 E · 招架 R · 冲刺 F · 超必杀 空格 · 爆发形态 T</span>
       </div>
       <div class="pause-hint">ESC 暂停</div>
-      <div class="ctrl-block p2">
+      <div class="ctrl-block p2" id="ctrl-1">
         <b>P2</b>
         <span>移动 ←/→ · 跳 ↑ · 蹲 ↓</span>
         <span>轻拳 1 · 重拳 2 · 踢 3</span>
@@ -193,6 +193,7 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
+        <p><b>V1.8.2</b><span>2026-12-13 17:03</span>战斗画面底部改为按当前角色实时生成的完整键位提示：显示该角色每个技能的按键与技能名（爆发形态下第 5 招自动变为「瞬影过肩摔 / 醉龙过肩摔」），并标注爆发形态键；能量满时显示「爆发形态 T 就绪」金色高亮，爆发中显示剩余秒数。按爆发键但能量不足或角色没有爆发形态时，会弹出文字提示，不再毫无反应。</p>
         <p><b>V1.8.1</b><span>2026-12-13 16:54</span>大幅提升豪轲栋回血：全能架势每秒回复 5→20、持续时间 3.4→5.5 秒；超必杀吸血比例 45%→160%（命中一次几乎回满）；爆发形态期间额外每秒回复 8 点。其他角色回血数值不变。</p>
         <p><b>V1.8.0</b><span>2026-12-13 16:46</span>新增「爆发形态」：能量满按 T（P2 按 =）消耗全部能量觉醒 12 秒，伤害 ×1.35、受伤 ×0.78、移速 +20%、冷却恢复 ×1.7，并带 1 秒无敌。豪轲栋「霸者降临」：白金甲、金色光翼与光环，第 5 技能变为「瞬影过肩摔」——瞬移到对手背后立刻过肩摔（判定 100、抛距 200）。杰米「醉龙觉醒」：翠绿龙鳞、龙角、绿色龙气，第 5 技能变为「醉龙过肩摔」——超远抓取（判定 175、抛距 215）。头顶显示剩余时间。</p>
         <p><b>V1.7.1</b><span>2026-12-13 16:33</span>修复网页版更新后看不到新皮肤：style.css 与所有 js 加版本号参数，避免浏览器/Pages 缓存旧文件。</p>
@@ -222,10 +223,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=1.8.1"></script>
-<script src="js/sfx.js?v=1.8.1"></script>
-<script src="js/fight.js?v=1.8.1"></script>
-<script src="js/render.js?v=1.8.1"></script>
-<script src="js/game.js?v=1.8.1"></script>
+<script src="js/roster.js?v=1.8.2"></script>
+<script src="js/sfx.js?v=1.8.2"></script>
+<script src="js/fight.js?v=1.8.2"></script>
+<script src="js/render.js?v=1.8.2"></script>
+<script src="js/game.js?v=1.8.2"></script>
 </body>
 </html>

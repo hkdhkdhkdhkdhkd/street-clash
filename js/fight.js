@@ -466,7 +466,16 @@
 
   /* ---------------- 爆发形态（觉醒） ---------------- */
   Battle.prototype.activateBurst = function (f) {
-    if (f.hp <= 0 || f.burstT > 0 || f.meter < MAX_METER || !f.def.burst) return;
+    if (f.hp <= 0) return;
+    if (!f.def.burst) {
+      this.pops.push({ x: f.x, y: f.y - 190, vy: -50, life: .9, max: .9, text: '该角色没有爆发形态', color: '#9a96ab', size: 14 });
+      return;
+    }
+    if (f.burstT > 0) return;
+    if (f.meter < MAX_METER) {
+      this.pops.push({ x: f.x, y: f.y - 190, vy: -50, life: .9, max: .9, text: '能量不足 · 需 SUPER 满', color: '#9a96ab', size: 14 });
+      return;
+    }
     f.meter = 0;
     f.burstT = f.def.burst.dur || 12;
     f.invuln = Math.max(f.invuln, 1.0);

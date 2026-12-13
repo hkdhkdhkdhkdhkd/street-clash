@@ -393,6 +393,9 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 .ctrl-block span { white-space: nowrap; }
 .ctrl-block span + span { border-left: 1px solid rgba(255,255,255,.12); padding-left: 10px; }
 .pause-hint { font-size: 9px; letter-spacing: 2px; color: #5d5a6a; white-space: nowrap; }
+.ctrl-block .kg-burst { font-style: normal; color: #b9a06a; }
+.ctrl-block .kg-burst.ready { color: #ffd76a; font-weight: 700; text-shadow: 0 0 8px rgba(255,206,80,.55); }
+.ctrl-block .kg-burst.on { color: #ff9d4d; font-weight: 700; text-shadow: 0 0 10px rgba(255,140,60,.7); }
 
 /* ---------------- 覆盖层 ---------------- */
 .overlay {
@@ -478,7 +481,7 @@ kbd.wide { min-width: 44px; }
   .select-body { grid-template-columns: minmax(0, 1fr) 320px; }
   .roster-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .hud-style { display: none; }
-  .ctrl-block span:nth-child(4) { display: none; }
+  .ctrl-block { font-size: 9px; gap: 6px; }
 }
 @media (max-width: 900px) {
   .roster-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
