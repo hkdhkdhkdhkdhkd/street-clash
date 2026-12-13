@@ -221,7 +221,9 @@
       f.dots = f.dots.filter(function (x) { return x.timer > 0; });
     }
 
-    if (f.regen > 0) { f.regen -= dt; this.heal(f, 5 * dt); }
+    if (f.regen > 0) { f.regen -= dt; this.heal(f, (f.def.id === 'haokedong' ? 20 : 5) * dt); }
+    // 豪轲栋：爆发形态持续回血
+    if (f.burstT > 0 && f.def.id === 'haokedong' && f.hp > 0) this.heal(f, 8 * dt);
     if (f.hp <= 0) { f.state = 'ko'; return; }
 
     // 空中
@@ -923,7 +925,7 @@
         def.slowT = Math.max(def.slowT, 2.2);
         this.pops.push({ x: def.x, y: def.y - 196, vy: -40, life: .8, max: .8, text: '定身', color: 'hsl(' + att.def.hue + ',90%,75%)', size: 15 });
       } else if (x === 'lifesteal') {
-        this.heal(att, dmg * 0.45);
+        this.heal(att, dmg * (att.def.id === 'haokedong' ? 1.6 : 0.45));
       } else if (x === 'throw') {
         // 过肩摔：把对手抛到身后，带浮空与落地硬直
         def.throwTargetX = clamp(att.x - att.facing * ((m && m.throwDist) || 145), STAGE_L + 30, STAGE_R - 30);
@@ -968,7 +970,7 @@
     for (var i = 0; i < e.length; i++) {
       var x = e[i];
       if (x === 'heal') this.heal(f, f.maxHp * 0.14);
-      else if (x === 'regen') f.regen = 3.4;
+      else if (x === 'regen') f.regen = f.def.id === 'haokedong' ? 5.5 : 3.4;
       else if (x === 'shield') f.shield = Math.max(f.shield, 22);
       else if (x === 'armor') f.armor = Math.max(f.armor, 3);
       else if (x === 'atkUp') f.atkBuff = Math.max(f.atkBuff, 4);
