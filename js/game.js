@@ -178,10 +178,12 @@
 
   function cardHTML(f) {
     var cls = 'card';
+    if (f.id === 'haokedong') cls += ' is-king';
     if (S.picks[0] === f) cls += ' is-p1';
     if (S.picks[1] === f) cls += ' is-p2';
     return '<button class="' + cls + '" style="--h:' + f.hue + '" data-id="' + f.id + '">' +
       '<span class="card-art"><span class="card-kanji">' + f.kanji + '</span></span>' +
+      (f.id === 'haokedong' ? '<span class="card-king">T0</span>' : '') +
       '<span class="card-tag">' + f.tag + '</span>' +
       '<span class="card-badge">' + (S.picks[1] === f && S.picks[0] !== f ? 'P2' : (S.picks[0] === f && S.picks[1] === f ? 'P1/2' : (S.picks[0] === f ? 'P1' : 'P2'))) + '</span>' +
       '<span class="card-name"><b>' + f.name + '</b><small>' + f.en + '</small></span>' +

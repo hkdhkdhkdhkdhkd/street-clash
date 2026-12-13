@@ -178,6 +178,27 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 .card.is-p1 .card-badge { display: block; background: var(--p1); }
 .card.is-p2 .card-badge { display: block; background: var(--p2); }
 
+/* 豪轲栋专属卡面：金色边框 + 流光 + T0 徽章 */
+.card.is-king {
+  border-color: rgba(255, 206, 80, .7);
+  box-shadow: 0 0 0 1px rgba(255, 206, 80, .3), 0 8px 24px rgba(255, 190, 60, .22);
+}
+.card.is-king::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 226, 130, .18) 50%, transparent 68%);
+  animation: kingShine 2.8s linear infinite;
+}
+@keyframes kingShine {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(110%); }
+}
+.card-king {
+  position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+  font-size: 9px; font-weight: 900; letter-spacing: 1.5px; color: #2a1c00;
+  background: linear-gradient(180deg, #ffe486, #dfa52a); padding: 1px 7px; border-radius: 2px;
+  box-shadow: 0 0 10px rgba(255, 206, 80, .6);
+}
+
 .detail {
   min-height: 0; overflow-y: auto;
   background: linear-gradient(180deg, #12121c, #0a0a11);
