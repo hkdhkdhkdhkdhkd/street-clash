@@ -439,9 +439,13 @@
 
     var hue = f.def.hue;
     var king = f.def.id === 'haokedong';
+    var jamie = f.def.id === 'jamie';
+    var burst = f.burstT > 0;
     var suit = king ? '#f2c53d' : 'hsl(' + hue + ',55%,42%)';
     var suitDark = king ? '#6b3fa8' : 'hsl(' + hue + '45%,28%)';
     var skin = king ? '#f6d3b2' : '#e6b489';
+    if (king && burst) { suit = '#fff6d2'; suitDark = '#e0a92a'; }
+    if (jamie && burst) { suit = '#2fd6a8'; suitDark = '#0d6353'; }
     var p = poseOf(f);
 
     ctx.save();
@@ -516,6 +520,50 @@
         ctx.closePath(); ctx.fill();
       }
       ctx.globalCompositeOperation = 'source-over';
+    }
+
+    // 爆发形态：背后光环
+    if (burst) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if (king) {
+        for (var wg = -1; wg <= 1; wg += 2) {
+          ctx.fillStyle = 'rgba(255,232,150,.22)';
+          ctx.beginPath();
+          ctx.moveTo(wg * 8, -108);
+          ctx.quadraticCurveTo(wg * 96, -172 - Math.sin(battle.t * 6) * 10, wg * 120, -66);
+          ctx.quadraticCurveTo(wg * 70, -88, wg * 8, -64);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,244,190,.55)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        // 金色光环
+        ctx.strokeStyle = 'rgba(255,236,160,.7)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, p.head.y - 30, 26, 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (jamie) {
+        for (var dg = 0; dg < 3; dg++) {
+          var dph = battle.t * 3 + dg * 2.1;
+          ctx.strokeStyle = 'rgba(60,230,180,' + (0.42 - dg * 0.1).toFixed(2) + ')';
+          ctx.lineWidth = 4 - dg;
+          ctx.beginPath();
+          ctx.ellipse(0, -96 + Math.sin(dph) * 10, 46 + dg * 12, 74 + dg * 10, Math.sin(dph) * 0.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (var jg = 0; jg < 4; jg++) {
+          var jph = battle.t * 4 + jg * 1.6;
+          var jx = Math.sin(jph) * 30;
+          ctx.fillStyle = 'rgba(80,240,190,' + (0.1 + Math.sin(jph) * 0.04).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.moveTo(jx - 8, -50);
+          ctx.quadraticCurveTo(jx, -50 - (46 + Math.sin(jph * 1.7) * 16), jx + 8, -50);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.restore();
     }
 
     // 后腿
@@ -600,6 +648,16 @@
       ctx.beginPath(); ctx.ellipse(p.shoulder.x + 12, p.shoulder.y + 4, 13, 8, 0.3, 0, Math.PI * 2); ctx.fill();
     }
 
+    // 杰米爆发形态：龙角 + 翠绿发光眼
+    if (jamie && burst) {
+      ctx.fillStyle = 'rgba(150,255,214,.95)';
+      ctx.fillRect(p.head.x + 6, p.head.y - 4, 9, 4);
+      ctx.strokeStyle = '#7cf0c8';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(p.head.x - 8, p.head.y - 14); ctx.lineTo(p.head.x - 17, p.head.y - 30); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.head.x + 8, p.head.y - 14); ctx.lineTo(p.head.x + 17, p.head.y - 30); ctx.stroke();
+    }
+
     // 前臂
     limb(ctx, p.shoulder.x + 10, p.shoulder.y + 6, p.frontArm.elbow.x, p.frontArm.elbow.y, 12, suit);
     limb(ctx, p.frontArm.elbow.x, p.frontArm.elbow.y, p.frontArm.hand.x, p.frontArm.hand.y, 11, skin);
@@ -612,7 +670,15 @@
 
     ctx.restore();
 
-    // 防御姿态：写实手臂格挡
+    // 爆发形态剩余时间
+    if (burst) {
+      ctx.save();
+      ctx.font = '900 14px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,236,150,.95)';
+      ctx.fillText('爆发 ' + f.burstT.toFixed(1) + 's', 0, p.head.y - 36);
+      ctx.restore();
+    }
     if (f.state === 'block') {
       ctx.save();
       ctx.strokeStyle = 'rgba(220,220,220,.55)';

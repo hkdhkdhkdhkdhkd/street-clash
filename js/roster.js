@@ -439,7 +439,8 @@ window.ROSTER = [
       { n: '醉龙拳', c: 2, cd: 2, p: 2.2, e: ['stun'], d: '醉龙拳，眩晕对手' },
       { n: '过肩摔', c: 1, cd: 2, p: 2.05, range: 134, throwDist: 178, e: ['unguard', 'throw', 'driveDrain'], d: '大范围抓取，过肩摔到身后，无视防御并削减 1 格驱动' }
     ],
-    super: { n: '醉龙奥义', p: 3.4, e: ['unguard', 'lifesteal'], d: '超必杀 · 醉龙奥义', anim: 'drunken' }
+    super: { n: '醉龙奥义', p: 3.4, e: ['unguard', 'lifesteal'], d: '超必杀 · 醉龙奥义', anim: 'drunken' },
+    burst: { n: '醉龙觉醒', dur: 12 }
   },
   {
     id: 'yuxiangwei', name: '余祥伪', en: 'CHOUCHOU', style: '臭气格斗 · 臭臭', tag: '技巧', kanji: '臭', hue: 78,
@@ -475,7 +476,8 @@ window.ROSTER = [
       { n: '破界一击', c: 2, cd: 1, p: 2.6, e: ['unguard', 'stun'], d: '无视格挡的一击，命中眩晕' },
       { n: '王者连斩', c: 1, cd: 1, p: 2.4, k: 'teleport', range: 110, e: ['unguard', 'bleed'], d: '瞬移到对手背后三段斩，可造成流血' }
     ],
-    super: { n: '霸者天临', p: 3.9, e: ['unguard', 'lifesteal', 'stun'], d: '超必杀 · 霸者天临，无视防御、吸血并眩晕' }
+    super: { n: '霸者天临', p: 3.9, e: ['unguard', 'lifesteal', 'stun'], d: '超必杀 · 霸者天临，无视防御、吸血并眩晕' },
+    burst: { n: '霸者降临', dur: 12 }
   }
 ];
 

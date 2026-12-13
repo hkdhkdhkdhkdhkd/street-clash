@@ -91,14 +91,14 @@
   var P1MAP = {
     left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
     light: ['KeyJ'], heavy: ['KeyK'], kick: ['KeyL'],
-    impact: ['KeyE'], parry: ['KeyR'], rush: ['KeyF'], super: ['Space'],
+    impact: ['KeyE'], parry: ['KeyR'], rush: ['KeyF'], super: ['Space'], burst: ['KeyT'],
     skills: [['KeyU'], ['KeyI'], ['KeyO'], ['KeyP'], ['KeyQ']]
   };
   var P2MAP = {
     left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
     light: ['Digit1', 'Numpad1'], heavy: ['Digit2', 'Numpad2'], kick: ['Digit3', 'Numpad3'],
     impact: ['Digit4', 'Numpad4'], parry: ['Digit5', 'Numpad5'], rush: ['Digit6', 'Numpad6'],
-    super: ['Enter', 'NumpadEnter'],
+    super: ['Enter', 'NumpadEnter'], burst: ['Equal', 'NumpadAdd'],
     skills: [['Digit7', 'Numpad7'], ['Digit8', 'Numpad8'], ['Digit9', 'Numpad9'], ['Digit0', 'Numpad0'], ['Minus', 'NumpadSubtract']]
   };
   var GAME_KEYS = {};
@@ -142,6 +142,7 @@
         light: wasPressed(map.light), heavy: wasPressed(map.heavy), kick: wasPressed(map.kick),
         impact: wasPressed(map.impact), parry: wasPressed(map.parry), rush: wasPressed(map.rush),
         super: wasPressed(map.super),
+        burst: wasPressed(map.burst),
         skills: map.skills.map(wasPressed)
       }
     };

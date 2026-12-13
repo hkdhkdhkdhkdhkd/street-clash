@@ -51,7 +51,7 @@
       state: 'idle', stateT: 0, move: null,
       hitstun: 0, blockstun: 0, stun: 0, invuln: 0, armor: 0, parry: 0,
       counter: 0, rush: 0, shield: 0, atkBuff: 0, defBuff: 0, regen: 0,
-      dots: [], cds: [0, 0, 0, 0, 0], reflect: 0, slowT: 0,
+      dots: [], cds: [0, 0, 0, 0, 0], reflect: 0, slowT: 0, burstT: 0,
       crouch: false, airborne: false, airJumps: 0, walkV: 0, thrown: 0, throwTargetX: null,
       combo: 0, comboTimer: 0, hitFlash: 0,
       animT: Math.random() * 4, walkT: 0,
@@ -186,10 +186,11 @@
     f.parry = Math.max(0, f.parry - dt);
     f.reflect = Math.max(0, f.reflect - dt);
     f.slowT = Math.max(0, f.slowT - dt);
+    f.burstT = Math.max(0, f.burstT - dt);
     f.comboTimer = Math.max(0, f.comboTimer - dt);
     f.thrown = Math.max(0, f.thrown - dt);
     if (f.comboTimer <= 0) f.combo = 0;
-    for (var c = 0; c < f.cds.length; c++) if (f.cds[c] > 0) f.cds[c] = Math.max(0, f.cds[c] - dt);
+    for (var c = 0; c < f.cds.length; c++) if (f.cds[c] > 0) f.cds[c] = Math.max(0, f.cds[c] - dt * (f.burstT > 0 ? 1.7 : 1));
 
     // 驱动恢复 / 燃烧
     if (f.burned > 0) {
@@ -389,6 +390,7 @@
       return;
     }
 
+    if (input.press.burst) { this.activateBurst(f); return; }
     if (input.press.super && f.meter >= MAX_METER) { this.startSuper(f); return; }
     if (input.press.impact && f.drive >= 2) { this.startImpact(f); return; }
     if (input.press.parry && f.drive >= 2) { this.startParry(f); return; }
@@ -411,7 +413,7 @@
     var dir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
     if (dir !== 0) {
       // 加速度移动：起步与转向更顺滑
-      var top = (225 + f.def.spd * 8) * (dir === f.facing ? 1 : 0.78) * (f.slowT > 0 ? 0.55 : 1);
+      var top = (225 + f.def.spd * 8) * (dir === f.facing ? 1 : 0.78) * (f.slowT > 0 ? 0.55 : 1) * (f.burstT > 0 ? 1.2 : 1);
       f.walkV += (dir * top - f.walkV) * Math.min(1, dt * 16);
       f.x += f.walkV * dt;
       f.state = 'walk'; f.walkT += dt;
@@ -460,10 +462,42 @@
     if (f.drive <= 0) { f.burned = 4; f.driveDelay = 4.2; }
   };
 
+  /* ---------------- 爆发形态（觉醒） ---------------- */
+  Battle.prototype.activateBurst = function (f) {
+    if (f.hp <= 0 || f.burstT > 0 || f.meter < MAX_METER || !f.def.burst) return;
+    f.meter = 0;
+    f.burstT = f.def.burst.dur || 12;
+    f.invuln = Math.max(f.invuln, 1.0);
+    this.shake = Math.max(this.shake || 0, 14);
+    this.pops.push({ x: f.x, y: f.y - 232, vy: -70, life: 1.3, max: 1.3, text: '爆发形态 · ' + f.def.burst.n, color: '#ffe08a', size: 24 });
+    if (window.SFX) { if (window.SFX.super) window.SFX.super(); else if (window.SFX.skill) window.SFX.skill(); }
+  };
+
+  // 爆发形态专属摔投：haokedong 先瞬移到背后再摔，jamie 超远抓取
+  Battle.prototype.startBurstThrow = function (f, name, p, throwDist, tele) {
+    f.cds[4] = 1.2;
+    f.move = {
+      name: name, t: 0, hasHit: false, dmg: p * 12.5,
+      startup: tele ? .12 : .14, active: .1, recovery: .44, total: .68,
+      range: tele ? 100 : 175, y: -158, h: 100, kb: 60, hitstun: .5,
+      anim: 'grab', isSkill: true, effects: ['unguard', 'throw', 'stun'],
+      throwDist: throwDist, teleportAt: tele ? .12 : null,
+      unblockable: !!tele
+    };
+    f.state = 'attack';
+    f.vx = 0;
+    this.shake = Math.max(this.shake || 0, 12);
+  };
+
   Battle.prototype.startSkill = function (f, idx) {
     if (f.cds[idx] > 0) return;
     var sk = f.def.skills[idx];
     if (!sk) return;
+    // 爆发形态：第 5 技能换成专属瞬影/超远摔投
+    if (idx === 4 && f.burstT > 0) {
+      if (f.def.id === 'haokedong') { this.startBurstThrow(f, '瞬影过肩摔', 2.6, 200, true); return; }
+      if (f.def.id === 'jamie') { this.startBurstThrow(f, '醉龙过肩摔', 2.4, 215, false); return; }
+    }
     var cost = sk.c || 0;
     if (f.drive < cost) return;
     // 豪轲栋：出手即震屏（降维打击演出）
@@ -746,6 +780,8 @@
     if (def.burned > 0) d *= 1.15;
     if (def.counter > 0) d *= 0.6;
     if ((m.effects || []).indexOf('execute') >= 0 && def.hp < def.maxHp * 0.35) d *= 1.45;
+    if (att.burstT > 0) d *= 1.35;   // 爆发形态：攻击强化
+    if (def.burstT > 0) d *= 0.78;   // 爆发形态：受伤减免
     return d;
   };
 

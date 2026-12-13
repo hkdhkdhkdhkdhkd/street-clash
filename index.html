@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=1.7.1">
+<link rel="stylesheet" href="style.css?v=1.8.0">
 </head>
 <body>
 <div id="app">
@@ -37,8 +37,8 @@
         <button id="btn-start" class="btn btn-hero">双人对战</button>
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
-      <div class="title-meta">41 名角色 · 每人 4~5 个专属技能 + 超必杀 · 三局两胜</div>
-      <div class="version-line">V1.7.1 · 更新于 2026-12-13 16:33</div>
+      <div class="title-meta">41 名角色 · 每人 4~5 个专属技能 + 超必杀 · 豪轲栋/杰米独有爆发形态 · 三局两胜</div>
+      <div class="version-line">V1.8.0 · 更新于 2026-12-13 16:46</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -129,7 +129,7 @@
         <span>移动 A/D · 跳 W · 蹲 S</span>
         <span>轻拳 J · 重拳 K · 踢 L</span>
         <span>技能 U I O P Q</span>
-        <span>爆发 E · 招架 R · 冲刺 F · 超必杀 空格</span>
+        <span>爆发 E · 招架 R · 冲刺 F · 超必杀 空格 · 爆发形态 T</span>
       </div>
       <div class="pause-hint">ESC 暂停</div>
       <div class="ctrl-block p2">
@@ -137,7 +137,7 @@
         <span>移动 ←/→ · 跳 ↑ · 蹲 ↓</span>
         <span>轻拳 1 · 重拳 2 · 踢 3</span>
         <span>技能 7 8 9 0 -</span>
-        <span>爆发 4 · 招架 5 · 冲刺 6 · 超必杀 回车</span>
+        <span>爆发 4 · 招架 5 · 冲刺 6 · 超必杀 回车 · 爆发形态 =</span>
       </div>
     </div>
 
@@ -164,6 +164,7 @@
           <div class="key-row"><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd><kbd>Q</kbd><span>专属技能（第 5 个仅部分角色）</span></div>
           <div class="key-row"><kbd>E</kbd><span>驱动爆发</span><kbd>R</kbd><span>驱动招架</span><kbd>F</kbd><span>驱动冲刺</span></div>
           <div class="key-row"><kbd class="wide">空格</kbd><span>超必杀（能量满）</span></div>
+          <div class="key-row"><kbd class="wide">T</kbd><span>爆发形态（能量满 · 豪轲栋/杰米）</span></div>
         </div>
         <div class="rules-col">
           <h3 class="p2">P2 键位</h3>
@@ -173,6 +174,7 @@
           <div class="key-row"><kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd><kbd>-</kbd><span>专属技能（第 5 个仅部分角色）</span></div>
           <div class="key-row"><kbd>4</kbd><span>驱动爆发</span><kbd>5</kbd><span>驱动招架</span><kbd>6</kbd><span>驱动冲刺</span></div>
           <div class="key-row"><kbd class="wide">回车</kbd><span>超必杀（能量满）</span></div>
+          <div class="key-row"><kbd class="wide">=</kbd><span>爆发形态（能量满 · 豪轲栋/杰米）</span></div>
         </div>
       </div>
       <div class="rules-grid">
@@ -183,6 +185,7 @@
         <div class="rule"><b>驱动招架</b>消耗 2 格，短时间内完全抵消一次攻击，回能量并弹开对手。</div>
         <div class="rule"><b>驱动冲刺</b>消耗 3 格，快速前冲，下一击伤害提升 40%。</div>
         <div class="rule"><b>超必杀</b>能量满 100 释放，每人独立演出。攻击、被击、格挡都会积攒能量。</div>
+        <div class="rule"><b>爆发形态</b>能量满时按 T / = 消耗全部能量觉醒 12 秒：伤害 ×1.35、受伤 ×0.78、移速 +20%、技能冷却恢复 ×1.7，并进入 1 秒无敌。豪轲栋「霸者降临」、杰米「醉龙觉醒」各有专属皮肤；觉醒期间第 5 技能变为瞬影过肩摔 / 醉龙过肩摔。</div>
         <div class="rule"><b>二段跳</b>选人页可开关。开启后起跳后还能在空中再跳一次，可改变方向。</div>
         <div class="rule"><b>特殊第 5 技能</b>12 名角色新增第 5 个特殊技能（P1 Q / P2 -）：桑吉尔夫「螺旋打桩机」、阿贝尔「巨人摔」、T.霍克「空投摔」、彩虹美华「大回旋摔」、埃尔·福尔特「龙卷风摔」为抓取摔投；盖伊「影分身·背袭」、伊吹「瞬身苦无」为瞬移背袭；科迪「铁链拖拽」、巴洛克「血色收割」、E.本田「土俵猛推」为远程拖拽；萝丝「灵魂反射」可弹回飞行道具；达尔锡「瑜伽定身」命中后减速。</div>
         <div class="rule"><b>过肩摔</b>杰米的第 5 技能（P1 Q / P2 -），无视格挡，把对手摔到身后并削减 1 格驱动。</div>
@@ -190,7 +193,8 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <p><b>V1.7.1</b><span>2026-12-13 16:33</span>修复网页更新后皮肤没生效的问题：给 style.css 与全部 js 加上版本号参数，浏览器不再使用旧缓存，刷新即可看到霸王金甲。若仍显示旧画面，请按 Cmd+Shift+R 强制刷新一次。</p>
+        <p><b>V1.8.0</b><span>2026-12-13 16:46</span>新增「爆发形态」：能量满按 T（P2 按 =）消耗全部能量觉醒 12 秒，伤害 ×1.35、受伤 ×0.78、移速 +20%、冷却恢复 ×1.7，并带 1 秒无敌。豪轲栋「霸者降临」：白金甲、金色光翼与光环，第 5 技能变为「瞬影过肩摔」——瞬移到对手背后立刻过肩摔（判定 100、抛距 200）。杰米「醉龙觉醒」：翠绿龙鳞、龙角、绿色龙气，第 5 技能变为「醉龙过肩摔」——超远抓取（判定 175、抛距 215）。头顶显示剩余时间。</p>
+        <p><b>V1.7.1</b><span>2026-12-13 16:33</span>修复网页版更新后看不到新皮肤：style.css 与所有 js 加版本号参数，避免浏览器/Pages 缓存旧文件。</p>
         <p><b>V1.7.0</b><span>2026-12-13 16:31</span>豪轲栋专属皮肤「霸王金甲」：金色战甲 + 紫金披风 + 王冠 + 金色发光眼 + 肩甲 + 脚下光轮与背运气焰。技能演出夸张化：三重金色冲击环、五道降维光刃、地面碎裂光纹，起手即震屏；超必杀新增八根金色天柱、闪电与王冠光印。数值同步加强：霸王拳 2.2、天龙脚 2.0、破界一击 2.6（冷却 1 秒）、王者连斩 2.4（冷却 1 秒、判定 110）、超必杀 3.9。</p>
         <p><b>V1.6.9</b><span>2026-12-12 22:10</span>新增 T0 角色「豪轲栋」（共 41 名）：体力 118 / 攻击 14 / 防御 13 / 速度 14，四项全角色最高。技能：霸王拳（穿透防御）、天龙脚（反击）、全能架势（攻防+减伤+回复）、破界一击（破防眩晕）、王者连斩（瞬移背后三段斩）；超必杀「霸者天临」无视防御、吸血并眩晕。</p>
         <p><b>V1.6.8</b><span>2026-12-12 21:59</span>新增两名角色（共 40 名）：余祥伪（臭臭）——臭气格斗，隔夜袜弹减速、臭屁云灼伤削驱动、臭气背摔摔投，超必杀「万臭归宗」；正骨元（小证）——正骨推拿，颈椎复位眩晕、关节锁定破防、正骨铁壁减伤、骨裂连击流血，超必杀「全身正骨」。两人各有一套独立超必杀动作。</p>
@@ -217,10 +221,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=1.7.1"></script>
-<script src="js/sfx.js?v=1.7.1"></script>
-<script src="js/fight.js?v=1.7.1"></script>
-<script src="js/render.js?v=1.7.1"></script>
-<script src="js/game.js?v=1.7.1"></script>
+<script src="js/roster.js?v=1.8.0"></script>
+<script src="js/sfx.js?v=1.8.0"></script>
+<script src="js/fight.js?v=1.8.0"></script>
+<script src="js/render.js?v=1.8.0"></script>
+<script src="js/game.js?v=1.8.0"></script>
 </body>
 </html>
