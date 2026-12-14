@@ -493,6 +493,29 @@ kbd.wide { min-width: 44px; }
 .version-log p { font-size: 11px; line-height: 1.75; color: #a9a5b9; margin-bottom: 6px; }
 .version-log p b { color: var(--yellow); margin-right: 8px; }
 .version-log p span { color: #6c6979; font-size: 10px; margin-right: 8px; }
+.ver-tip { font-size: 10px; color: #6c6979; letter-spacing: 1px; margin-bottom: 10px; }
+.ver-item { border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.025); margin-bottom: 6px; }
+.ver-item > summary {
+  display: grid; grid-template-columns: 54px 108px 1fr 16px; align-items: center; gap: 8px;
+  padding: 9px 12px; cursor: pointer; list-style: none; font-size: 11.5px;
+}
+.ver-item > summary::-webkit-details-marker { display: none; }
+.ver-item > summary:hover { background: rgba(255,255,255,.045); }
+.ver-item > summary b { color: var(--yellow); font-size: 12px; letter-spacing: 1px; }
+.ver-item > summary span { color: #6c6979; font-size: 10px; }
+.ver-item > summary em { color: #a9a5b9; font-style: normal; }
+.ver-item > summary::after { content: '＋'; color: #6c6979; font-size: 12px; text-align: center; }
+.ver-item[open] > summary { background: rgba(242,197,61,.07); border-bottom: 1px solid rgba(255,255,255,.07); }
+.ver-item[open] > summary::after { content: '－'; color: var(--yellow); }
+.ver-body { padding: 4px 14px 12px 14px; }
+.ver-sec h4 { font-size: 10.5px; letter-spacing: 2px; color: #8fc0ff; margin: 10px 0 5px; }
+.ver-sec ul { margin: 0; padding-left: 16px; }
+.ver-sec li { font-size: 11px; line-height: 1.72; color: #a9a5b9; margin-bottom: 2px; }
+.ver-sec code { background: rgba(255,255,255,.08); color: #d8d3e6; padding: 0 4px; font-size: 10px; }
+@media (max-width: 900px) {
+  .ver-item > summary { grid-template-columns: 50px 1fr 16px; }
+  .ver-item > summary em { display: none; }
+}
 
 /* ---------------- 响应式 ---------------- */
 @media (max-width: 1180px) {
