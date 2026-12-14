@@ -56,15 +56,15 @@ window.ROSTER = [
   },
   {
     id: 'zangief', name: '桑吉尔夫', en: 'ZANGIEF', style: '红色旋风摔角', tag: '重装', kanji: '螺旋', hue: 0,
-    hp: 98, atk: 10, def: 9, spd: 4,
+    hp: 122, atk: 14, def: 13, spd: 7,
     skills: [
-      { n: '螺旋打桩', c: 1, cd: 2, p: 1.4, e: ['unguard'], d: '无法防御的摔投技' },
-      { n: '双截踢', c: 0, cd: 1, p: 0.75, e: ['multi'], d: '重腿两段' },
-      { n: '钢铁之躯', c: 0, cd: 3, p: 0, e: ['armor', 'defUp'], d: '硬化肌肉，短时间减伤' },
-      { n: '巨熊抱', c: 2, cd: 4, p: 1.7, e: ['unguard', 'stun'], d: '熊抱重摔，无视防御并眩晕' },
-      { n: '螺旋打桩机', c: 2, cd: 4, p: 1.9, range: 92, throwDist: 170, e: ['unguard', 'throw', 'stun'], d: '抓取后原地打桩摔，眩晕对手' }
+      { n: '螺旋打桩', c: 1, cd: 1, p: 2.4, e: ['unguard'], d: '无法防御的摔投技' },
+      { n: '双截踢', c: 0, cd: 1, p: 1.6, e: ['multi'], d: '重腿两段' },
+      { n: '钢铁之躯', c: 0, cd: 2, p: 0, e: ['armor', 'defUp', 'regen'], d: '硬化肌肉，短时间减伤并回血' },
+      { n: '巨熊抱', c: 2, cd: 3, p: 2.6, e: ['unguard', 'stun'], d: '熊抱重摔，无视防御并眩晕' },
+      { n: '螺旋打桩机', c: 2, cd: 2, p: 3.0, range: 120, throwDist: 230, e: ['unguard', 'throw', 'stun'], d: '抓取后原地打桩摔，眩晕对手' }
     ],
-    super: { n: '终极原子弹', p: 2.8, e: ['unguard', 'lifesteal'], d: '超必杀 · 螺旋打桩机终极版' }
+    super: { n: '终极原子弹', p: 3.6, e: ['unguard', 'lifesteal'], d: '超必杀 · 螺旋打桩机终极版' }
   },
   {
     id: 'dhalsim', name: '达尔锡', en: 'DHALSIM', style: '瑜伽术', tag: '远程', kanji: '瑜伽', hue: 30,
@@ -444,27 +444,27 @@ window.ROSTER = [
   },
   {
     id: 'yuxiangwei', name: '余祥伪', en: 'CHOUCHOU', style: '臭气格斗 · 臭臭', tag: '技巧', kanji: '臭', hue: 78,
-    hp: 94, atk: 11, def: 9, spd: 11,
+    hp: 104, atk: 12, def: 11, spd: 12,
     skills: [
-      { n: '臭气连打', c: 0, cd: 0, p: 1.15, e: ['multi'], d: '贴身连打，带起一阵臭气' },
-      { n: '隔夜袜弹', c: 1, cd: 2, p: 1.2, k: 'slow', e: ['slow'], d: '扔出隔夜袜，命中后对手被熏得减速' },
-      { n: '王从天降', c: 2, cd: 3, p: 2.2, k: 'dive', range: 140, e: ['unguard', 'stun'], d: '升空 2 秒，可左右控制落点（地面显示预落点），落地范围重击' },
-      { n: '臭屁云', c: 1, cd: 2, p: 1.5, e: ['burn', 'driveDrain'], d: '臭气云持续灼伤，并削减 1 格驱动' },
-      { n: '臭气背摔', c: 1, cd: 3, p: 1.9, range: 118, throwDist: 162, e: ['unguard', 'throw', 'stun'], d: '抓取后把对手熏晕并摔到身后' }
+      { n: '臭气连打', c: 0, cd: 0, p: 1.5, e: ['multi'], d: '贴身连打，带起一阵臭气' },
+      { n: '隔夜袜弹', c: 1, cd: 2, p: 1.6, k: 'slow', e: ['slow'], d: '扔出隔夜袜，命中后对手被熏得减速' },
+      { n: '王从天降', c: 2, cd: 3, p: 2.6, k: 'dive', range: 150, e: ['unguard', 'stun'], d: '升空 2 秒，可左右控制落点（地面显示预落点），落地范围重击' },
+      { n: '臭屁云', c: 1, cd: 2, p: 1.9, e: ['burn', 'driveDrain'], d: '臭气云持续灼伤，并削减 1 格驱动' },
+      { n: '臭气背摔', c: 1, cd: 3, p: 2.3, range: 124, throwDist: 185, e: ['unguard', 'throw', 'stun'], d: '抓取后把对手熏晕并摔到身后' }
     ],
-    super: { n: '万臭归宗', p: 3.0, e: ['unguard', 'slow'], d: '超必杀 · 全场臭气爆发，命中后减速' }
+    super: { n: '万臭归宗', p: 3.6, e: ['unguard', 'slow'], d: '超必杀 · 全场臭气爆发，命中后减速' }
   },
   {
     id: 'zhengguyuan', name: '正骨元', en: 'XIAO ZHENG', style: '正骨推拿 · 小证', tag: '重装', kanji: '正骨', hue: 42,
-    hp: 106, atk: 12, def: 11, spd: 8,
+    hp: 114, atk: 13, def: 12, spd: 9,
     skills: [
-      { n: '正骨推拿', c: 0, cd: 0, p: 1.2, e: ['driveDrain'], d: '推拿手法压制，削减对手 1 格驱动' },
-      { n: '颈椎复位', c: 1, cd: 1, p: 1.6, e: ['stun'], d: '一记颈椎复位，命中后眩晕' },
-      { n: '关节锁定', c: 2, cd: 2, p: 2.0, e: ['unguard', 'stun'], d: '锁住关节，无视防御并眩晕' },
-      { n: '正骨铁壁', c: 0, cd: 2, p: 0, e: ['armor', 'defUp'], d: '绷紧筋骨，短时间减伤' },
-      { n: '骨裂连击', c: 1, cd: 2, p: 1.6, e: ['multi', 'bleed'], d: '连续按击，造成流血' }
+      { n: '正骨推拿', c: 0, cd: 0, p: 1.4, e: ['driveDrain'], d: '推拿手法压制，削减对手 1 格驱动' },
+      { n: '颈椎复位', c: 1, cd: 1, p: 1.7, e: ['stun'], d: '一记颈椎复位，命中后眩晕' },
+      { n: '关节锁定', c: 2, cd: 2, p: 2.1, e: ['unguard', 'stun'], d: '锁住关节，无视防御并眩晕' },
+      { n: '正骨铁壁', c: 0, cd: 2, p: 0, e: ['armor', 'defUp', 'regen'], d: '绷紧筋骨，短时间减伤并持续回血' },
+      { n: '骨裂连击', c: 1, cd: 1, p: 1.7, e: ['multi', 'bleed'], d: '连续按击，造成流血' }
     ],
-    super: { n: '全身正骨', p: 3.1, e: ['unguard', 'stun'], d: '超必杀 · 从头到脚的正骨连打' }
+    super: { n: '全身正骨', p: 3.2, e: ['unguard', 'stun'], d: '超必杀 · 从头到脚的正骨连打' }
   },
   {
     id: 'haokedong', name: '豪轲栋', en: 'HAO KEDONG', style: '全能霸王流 · T0', tag: '均衡', kanji: '霸王', hue: 268,
@@ -493,15 +493,15 @@ window.ROSTER = [
   },
   {
     id: 'zouyuetian', name: '揍月田', en: 'ZOU YUETIAN', style: '蟾蜍格斗 · 蟾蜍', tag: '技巧', kanji: '蟾', hue: 118,
-    hp: 104, atk: 11, def: 10, spd: 9,
+    hp: 112, atk: 13, def: 11, spd: 10,
     skills: [
-      { n: '吐口水', c: 1, cd: 1, p: 1.2, k: 'projectile', e: ['slow'], d: '吐出粘稠口水，命中后减速' },
-      { n: '长舌抽击', c: 1, cd: 2, p: 1.5, k: 'pull', range: 210, e: ['unguard'], d: '长舌远距离卷住对手，拉到身前' },
-      { n: '蛤蟆跳', c: 1, cd: 2, p: 1.7, e: ['armor'], d: '蛤蟆式跃起压击，带霸体' },
-      { n: '剧毒口水', c: 1, cd: 3, p: 1.3, k: 'projectile', e: ['burn', 'slow'], d: '剧毒口水，持续灼伤并减速' },
-      { n: '蹬腿', c: 1, cd: 2, p: 1.8, e: ['stun'], d: '蟾蜍蹬腿，命中眩晕' }
+      { n: '吐口水', c: 1, cd: 1, p: 1.9, k: 'projectile', e: ['slow'], d: '吐出粘稠口水，命中后减速' },
+      { n: '长舌抽击', c: 1, cd: 2, p: 2.2, k: 'pull', range: 230, e: ['unguard'], d: '长舌远距离卷住对手，拉到身前' },
+      { n: '蛤蟆跳', c: 1, cd: 2, p: 2.1, e: ['armor', 'stun'], d: '蛤蟆式跃起压击，带霸体并眩晕' },
+      { n: '剧毒口水', c: 1, cd: 3, p: 2.0, k: 'projectile', e: ['burn', 'slow'], d: '剧毒口水，持续灼伤并减速' },
+      { n: '蹬腿', c: 1, cd: 2, p: 2.5, e: ['stun'], d: '蟾蜍蹬腿，命中眩晕' }
     ],
-    super: { n: '万蟾朝宗', p: 3.1, e: ['unguard', 'slow'], d: '超必杀 · 万蟾齐鸣' },
+    super: { n: '万蟾朝宗', p: 3.7, e: ['unguard', 'slow'], d: '超必杀 · 万蟾齐鸣' },
     burst: { n: '蟾蜍真身', dur: 12 }
   },
   {
@@ -518,15 +518,15 @@ window.ROSTER = [
   },
   {
     id: 'zhangyichen', name: '章以琛', en: 'ZHANG YICHEN', style: '足球格斗 · 足球', tag: '技巧', kanji: '球', hue: 195,
-    hp: 96, atk: 12, def: 9, spd: 13,
+    hp: 106, atk: 14, def: 11, spd: 14,
     skills: [
-      { n: '抽射', c: 1, cd: 1, p: 1.3, k: 'projectile', e: [], d: '把足球抽射出去' },
-      { n: '倒钩', c: 1, cd: 2, p: 1.8, e: ['counter'], d: '倒挂金钩，对空反击' },
-      { n: '盘带过人', c: 0, cd: 2, p: 0, e: ['atkUp'], d: '连续盘带，提升攻击力' },
-      { n: '任意球', c: 2, cd: 3, p: 2.0, k: 'projectile', e: ['stun'], d: '弧线任意球，命中眩晕' },
-      { n: '滑铲', c: 1, cd: 2, p: 1.5, e: ['slow', 'driveDrain'], d: '贴地滑铲，减速并削减 1 格驱动' }
+      { n: '抽射', c: 1, cd: 1, p: 2.2, k: 'projectile', e: ['pierce'], d: '把足球抽射出去，穿透部分防御' },
+      { n: '倒钩', c: 1, cd: 2, p: 2.4, e: ['counter', 'unguard'], d: '倒挂金钩，对空反击并破防' },
+      { n: '盘带过人', c: 0, cd: 2, p: 0, e: ['atkUp', 'armor'], d: '连续盘带，提升攻击力并短暂霸体' },
+      { n: '任意球', c: 2, cd: 3, p: 2.7, k: 'projectile', e: ['stun'], d: '弧线任意球，命中眩晕' },
+      { n: '滑铲', c: 1, cd: 2, p: 2.4, e: ['slow', 'driveDrain', 'unguard'], d: '贴地滑铲，破防、减速并削减 1 格驱动' }
     ],
-    super: { n: '世界波', p: 3.2, e: ['pierce', 'stun'], d: '超必杀 · 凌空世界波' }
+    super: { n: '世界波', p: 3.7, e: ['pierce', 'stun'], d: '超必杀 · 凌空世界波' }
   }
 ];
 
