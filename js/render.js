@@ -181,6 +181,17 @@
       p.backArm = { elbow: { x: 6, y: -96 }, hand: { x: 24, y: -118 } };
       p.lean = 0.06;
     }
+    if (f.state === 'dive') {
+      // 王从天降：先抱膝升空张臂，接近落点时并腿下压
+      var dt2 = f.diveT || 0;
+      var press = Math.min(1, Math.max(0, (dt2 - 1.5) / 0.6));
+      p.frontArm = { elbow: { x: 18, y: -148 + 30 * press }, hand: { x: 26 + 10 * Math.sin(dt2 * 9) * (1 - press), y: -186 + 74 * press } };
+      p.backArm = { elbow: { x: -18, y: -148 + 30 * press }, hand: { x: -24 - 10 * Math.sin(dt2 * 9) * (1 - press), y: -188 + 74 * press } };
+      p.frontLeg = { knee: { x: 22 - 8 * press, y: -74 + 40 * press }, foot: { x: 26 - 14 * press, y: -54 + 54 * press } };
+      p.backLeg = { knee: { x: -16 + 8 * press, y: -76 + 42 * press }, foot: { x: -22 + 14 * press, y: -56 + 56 * press } };
+      p.lean = 0.06 + 0.1 * press;
+      p.hip.y -= 6 * (1 - press);
+    }
     if (f.state === 'super') {
       // 每个角色独特超必杀姿势
       var anim = (window.SUPER_ANIM && window.SUPER_ANIM[f.def.id]) || 'hadouken';
@@ -383,14 +394,91 @@
       var m = f.move;
       var ext = moveExt(m);
       var anim = m.anim || 'punch';
+      var nm = m.name || '';
+      var wind = Math.min(1, m.t / Math.max(0.05, m.startup || 0.05));
+      var after = Math.max(0, Math.min(1, (m.t - (m.startup || 0)) / 0.16));
 
-      if (anim === 'punch' || anim === 'heavy' || anim === 'impact' || anim === 'grab') {
+      if (nm === '吐口水' || nm === '剧毒口水') {
+        // 吐口水：先仰头鼓腮蓄力，再猛地把头前送喷出，上身随之后仰，双手一撑
+        p.head.x = 2 - 9 * wind + 15 * after;
+        p.head.y = -136 - 5 * wind + 3 * after;
+        p.lean = -0.11 * wind + 0.15 * after;
+        p.hip.y -= 3 * wind;
+        p.frontArm = { elbow: { x: 12 + 6 * wind, y: -104 }, hand: { x: 20 + 10 * wind, y: -128 + 8 * wind } };
+        p.backArm = { elbow: { x: -16, y: -98 }, hand: { x: -24 - 6 * after, y: -104 } };
+        p.mouthOpen = wind > 0.35;
+      } else if (nm === '垫脚') {
+        // 垫脚：抬膝把脚提到对手脚背上方，再重重踩下去；手臂张开保持平衡
+        var lift = wind;
+        var stomp = after;
+        p.frontLeg.knee = { x: 24 + 12 * lift, y: -44 - 26 * lift + 12 * stomp };
+        p.frontLeg.foot = { x: 28 + 6 * lift + 30 * stomp, y: -6 - 40 * lift + 12 * stomp };
+        p.backLeg.knee = { x: -14, y: -32 - 3 * lift };
+        p.backLeg.foot = { x: -22, y: 0 };
+        p.hip.y -= 5 * lift + 3 * stomp;
+        p.lean = 0.09 * lift + 0.07 * stomp;
+        p.frontArm = { elbow: { x: 20, y: -104 - 8 * lift }, hand: { x: 32 + 8 * lift, y: -124 - 10 * lift } };
+        p.backArm = { elbow: { x: -20, y: -102 }, hand: { x: -34 - 8 * lift, y: -110 } };
+      } else if (nm === '抽射' || nm === '任意球') {
+        // 抽射 / 任意球：大幅后摆腿再向前抽出，上身反向平衡
+        var back = wind;
+        var swing = after;
+        p.frontLeg.knee = { x: 12 - 26 * back + 34 * swing, y: -48 - 8 * back };
+        p.frontLeg.foot = { x: 18 - 54 * back + 78 * swing, y: -8 + 20 * back - 46 * swing };
+        p.backLeg.knee = { x: -14 + 6 * back, y: -32 };
+        p.backLeg.foot = { x: -20, y: 0 };
+        p.lean = -0.16 * back + 0.2 * swing;
+        p.frontArm = { elbow: { x: 16, y: -108 }, hand: { x: 4 - 26 * back + 18 * swing, y: -132 + 18 * back } };
+        p.backArm = { elbow: { x: -18, y: -104 }, hand: { x: -30 - 14 * back, y: -118 } };
+      } else if (nm === '肘击') {
+        // 肘击：转体带肘，另一手护住面门
+        p.frontArm = { elbow: { x: 22 + 44 * ext, y: -106 - 8 * ext }, hand: { x: 8 + 12 * ext, y: -96 } };
+        p.backArm = { elbow: { x: -14, y: -104 }, hand: { x: 4, y: -124 } };
+        p.lean = 0.14 * ext;
+        p.hip.y -= 3 * ext;
+        p.head.x = 2 + 5 * ext;
+      } else if (nm === '长舌抽击') {
+        // 长舌抽击：头前探，手臂当作舌头甩出
+        p.head.x = 2 + 9 * ext;
+        p.head.y = -136 + 2 * ext;
+        p.frontArm = { elbow: { x: 26 + 30 * ext, y: -118 }, hand: { x: 42 + 74 * ext, y: -112 + 10 * ext } };
+        p.backArm = { elbow: { x: -16, y: -100 }, hand: { x: -28, y: -112 } };
+        p.lean = 0.12 * ext;
+      } else if (nm === '大胃吞噬') {
+        // 大胃吞噬：张口前扑，双臂环抱
+        p.mouthOpen = ext > 0.3;
+        p.lean = 0.17 * ext;
+        p.head.x = 2 + 7 * ext;
+        p.frontArm = { elbow: { x: 22 + 14 * ext, y: -108 }, hand: { x: 44 + 30 * ext, y: -104 - 6 * ext } };
+        p.backArm = { elbow: { x: -20 - 10 * ext, y: -106 }, hand: { x: -34 - 26 * ext, y: -96 } };
+        p.hip.y -= 4 * ext;
+      } else if (nm === '大风车扣篮') {
+        // 大风车扣篮：抓起对手举过头顶，身体后仰蓄力
+        var up = ext;
+        p.frontArm = { elbow: { x: 18, y: -134 - 26 * up }, hand: { x: 12 + 6 * up, y: -170 - 52 * up } };
+        p.backArm = { elbow: { x: -16, y: -134 - 22 * up }, hand: { x: -8, y: -168 - 46 * up } };
+        p.lean = -0.15 * up;
+        p.hip.y -= 7 * up;
+        p.frontLeg.knee = { x: 16, y: -36 - 6 * up }; p.frontLeg.foot = { x: 22, y: 0 };
+      } else if (anim === 'punch' || anim === 'heavy' || anim === 'impact' || anim === 'grab') {
         p.frontArm.elbow = { x: 18 + 24 * ext, y: -104 };
         p.frontArm.hand = { x: 26 + 58 * ext, y: -108 - (anim === 'impact' ? 6 : 0) };
         p.lean = 0.1 * ext;
+        // 真实感：重心前压、前脚踏出、后脚蹬地、头部跟随出拳
+        p.hip.x -= 4 * ext;
+        p.frontLeg.knee = { x: 18 + 10 * ext, y: -34 };
+        p.frontLeg.foot = { x: 20 + 22 * ext, y: 0 };
+        p.backLeg.knee = { x: -16 - 4 * ext, y: -32 + 2 * ext };
+        p.backLeg.foot = { x: -22 - 10 * ext, y: 0 };
+        p.head.x = 2 + 4 * ext;
         if (anim === 'heavy' || anim === 'impact') {
           p.backArm.elbow = { x: -18, y: -100 };
           p.backArm.hand = { x: 2 + 30 * ext, y: -104 };
+          p.hip.y -= 3 * ext;
+        }
+        if (anim === 'grab') {
+          p.backArm.elbow = { x: -6, y: -100 };
+          p.backArm.hand = { x: 20 + 44 * ext, y: -116 };
         }
       } else if (anim === 'kick' || anim === 'multi') {
         p.frontLeg.knee = { x: 26 + 16 * ext, y: -52 };
@@ -398,6 +486,20 @@
         p.backLeg.knee = { x: -12, y: -34 };
         p.backLeg.foot = { x: -16, y: 0 };
         p.lean = -0.06 * ext;
+        // 真实感：支撑腿微屈、双臂反向摆、身体后仰借力
+        p.backLeg.knee = { x: -12, y: -34 + 3 * ext };
+        p.hip.y -= 2 * ext;
+        p.frontArm.hand = { x: 22 - 24 * ext, y: -116 + 8 * ext };
+        p.backArm.hand = { x: -6 - 18 * ext, y: -120 + 6 * ext };
+        p.head.x = 2 - 3 * ext;
+      } else if (anim === 'rush') {
+        // 突进：压低下盘、双臂后收，速度感
+        p.lean = 0.3;
+        p.hip.y -= 4;
+        p.frontLeg.knee = { x: 24, y: -38 }; p.frontLeg.foot = { x: 34, y: 0 };
+        p.backLeg.knee = { x: -20, y: -36 }; p.backLeg.foot = { x: -34, y: 0 };
+        p.frontArm = { elbow: { x: -8, y: -110 }, hand: { x: -18, y: -128 } };
+        p.backArm = { elbow: { x: -24, y: -106 }, hand: { x: -34, y: -124 } };
       } else if (anim === 'uppercut') {
         p.frontArm.elbow = { x: 20, y: -126 };
         p.frontArm.hand = { x: 16, y: -190 - 24 * ext };
@@ -628,6 +730,14 @@
     ctx.fillStyle = '#0d0d12';
     ctx.fillRect(p.head.x + 7, p.head.y - 3, 4, 3);
 
+    // 张嘴（吐口水 / 吞噬时）
+    if (p.mouthOpen) {
+      ctx.fillStyle = '#3a1518';
+      ctx.beginPath(); ctx.ellipse(p.head.x + 11, p.head.y + 6, 6.5, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.7)';
+      ctx.beginPath(); ctx.ellipse(p.head.x + 13, p.head.y + 4, 4, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
     // 豪轲栋皮肤：王冠 + 金色发光眼 + 肩甲
     if (king) {
       ctx.fillStyle = '#ffd54a';
@@ -657,6 +767,25 @@
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(p.head.x - 8, p.head.y - 14); ctx.lineTo(p.head.x - 17, p.head.y - 30); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(p.head.x + 8, p.head.y - 14); ctx.lineTo(p.head.x + 17, p.head.y - 30); ctx.stroke();
+    }
+
+    // 吐口水：嘴边喷出的连续液滴（表现层，命中判定由 projectile 负责）
+    if (f.state === 'attack' && f.move && (f.move.name === '吐口水' || f.move.name === '剧毒口水')) {
+      var mt2 = f.move.t - (f.move.startup || 0);
+      if (mt2 >= 0 && mt2 < 0.3) {
+        var k2 = mt2 / 0.3;
+        var poisonSpit = f.move.name === '剧毒口水';
+        ctx.save();
+        ctx.globalAlpha = 0.85 * (1 - k2);
+        ctx.fillStyle = poisonSpit ? '#b8e860' : '#eaf5ec';
+        for (var sd2 = 0; sd2 < 5; sd2++) {
+          var sx2 = p.head.x + 14 + sd2 * (14 + 26 * k2);
+          var sy2 = p.head.y + 4 - sd2 * 2.2 + Math.sin(battle.t * 20 + sd2) * 1.6;
+          var sr2 = 4.6 - sd2 * 0.55;
+          ctx.beginPath(); ctx.ellipse(sx2, sy2, sr2 * 1.5, sr2, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
     }
 
     // 揍月田第二形态：蟾蜍真身（大眼、大嘴、肚皮斑点）
@@ -898,6 +1027,32 @@
     for (var i = 0; i < battle.projectiles.length; i++) {
       var p = battle.projectiles[i];
       var hue = p.hue;
+
+      // 口水：拉长的液滴 + 尾随小水珠（写实风格，不用发光球）
+      if (p.name === '吐口水' || p.name === '剧毒口水') {
+        var poison2 = p.name === '剧毒口水';
+        var dir = p.vx >= 0 ? 1 : -1;
+        ctx.save();
+        for (var q = 1; q <= 4; q++) {
+          ctx.globalAlpha = 0.34 / q;
+          ctx.fillStyle = poison2 ? '#bfe870' : '#eef6ee';
+          ctx.beginPath();
+          ctx.ellipse(p.x - dir * q * 13, p.y + Math.sin(battle.t * 16 + q) * 2, 5.2 - q * 0.7, 4.2 - q * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 0.92;
+        var pg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r * 1.5);
+        pg.addColorStop(0, poison2 ? '#e7ffb0' : '#ffffff');
+        pg.addColorStop(0.6, poison2 ? 'rgba(150,220,80,.9)' : 'rgba(222,240,228,.88)');
+        pg.addColorStop(1, poison2 ? 'rgba(110,190,60,0)' : 'rgba(200,225,215,0)');
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.55, p.r * 1.02, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = 'rgba(255,255,255,.92)';
+        ctx.beginPath(); ctx.ellipse(p.x - dir * 3, p.y - 4, 3.4, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        continue;
+      }
 
       // 拖尾：淡
       for (var k = 1; k <= 5; k++) {
