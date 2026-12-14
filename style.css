@@ -178,6 +178,24 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 .card.is-p1 .card-badge { display: block; background: var(--p1); }
 .card.is-p2 .card-badge { display: block; background: var(--p2); }
 
+/* 禁选 */
+.ban-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.ban-title { font-size: 10px; letter-spacing: 2px; color: #8a8798; }
+.ban-limit { font-size: 11px; color: #b9b6c6; display: inline-flex; align-items: center; gap: 5px; }
+.ban-limit select {
+  background: rgba(18, 20, 30, .9); color: #e6e4f0; border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 4px; font-size: 11px; padding: 2px 4px; outline: none;
+}
+.ban-status { font-size: 10px; color: #8a8798; letter-spacing: 1px; }
+.ban-status .on { color: #ff7a7a; font-weight: 700; }
+.card.is-banned { opacity: .55; filter: grayscale(.85); }
+.card.is-banned::before {
+  content: '禁'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 34px; font-weight: 900; color: rgba(255, 90, 90, .92); z-index: 3; pointer-events: none;
+  text-shadow: 0 0 14px rgba(255, 60, 60, .8);
+}
+#btn-ban-mode.active { border-color: rgba(255, 120, 120, .7); color: #ff9a9a; box-shadow: 0 0 12px rgba(255, 90, 90, .35); }
+
 /* 豪轲栋专属卡面：金色边框 + 流光 + T0 徽章 */
 .card.is-king {
   border-color: rgba(255, 206, 80, .7);

@@ -36,6 +36,9 @@
     screen: 'lock',
     picks: [null, null],
     locked: [false, false],
+    banLimit: [0, 0],
+    bans: [],
+    banMode: false,
     picker: 0,
     filter: '全部',
     doubleJump: true,
@@ -182,6 +185,7 @@
     if (f.id === 'haokedong') cls += ' is-king';
     if (S.picks[0] === f) cls += ' is-p1';
     if (S.picks[1] === f) cls += ' is-p2';
+    if (isBanned(f)) cls += ' is-banned';
     return '<button class="' + cls + '" style="--h:' + f.hue + '" data-id="' + f.id + '">' +
       '<span class="card-art"><span class="card-kanji">' + f.kanji + '</span></span>' +
       (f.id === 'haokedong' ? '<span class="card-king">T0</span>' : '') +
@@ -208,6 +212,7 @@
     els.pickerChip.classList.toggle('p2', S.picker === 1);
     els.lock.textContent = S.picker === 0 ? 'P1 锁定' : 'P2 锁定';
     els.lock.disabled = !S.picks[S.picker];
+    renderBanRow();
   }
 
   function statBar(label, val, max) {
@@ -249,8 +254,57 @@
       '</div>';
   }
 
+  // ---------------- 禁选 ----------------
+  function banCount(side) {
+    return S.bans.filter(function (b) { return b.side === side; }).length;
+  }
+  function isBanned(f) {
+    return S.bans.some(function (b) { return b.id === f.id; });
+  }
+  function flashNotice(msg) {
+    els.pickerChip.textContent = msg;
+    els.pickerChip.classList.add('shake');
+    setTimeout(function () {
+      els.pickerChip.classList.remove('shake');
+      renderPicked();
+    }, 900);
+  }
+  function renderBanRow() {
+    var s = $('ban-status');
+    if (!s) return;
+    s.innerHTML = 'P1 已禁 <span class="' + (banCount(0) ? 'on' : '') + '">' + banCount(0) + '</span>/' + S.banLimit[0] +
+      ' · P2 已禁 <span class="' + (banCount(1) ? 'on' : '') + '">' + banCount(1) + '</span>/' + S.banLimit[1];
+    var btn = $('btn-ban-mode');
+    if (!btn) return;
+    btn.classList.toggle('active', S.banMode);
+    btn.textContent = S.banMode ? '退出禁用' : '进入禁用';
+    btn.disabled = !S.banMode && (S.locked[S.picker] || S.banLimit[S.picker] === 0);
+  }
+  function toggleBanMode() {
+    if (S.locked[S.picker]) { flashNotice('已锁定，无法禁用'); return; }
+    if (!S.banMode && S.banLimit[S.picker] === 0) { flashNotice('当前禁用名额为 0'); return; }
+    S.banMode = !S.banMode;
+    renderBanRow();
+  }
+  function toggleBan(f) {
+    var i = -1;
+    for (var k = 0; k < S.bans.length; k++) if (S.bans[k].id === f.id) { i = k; break; }
+    if (i >= 0) {
+      S.bans.splice(i, 1);
+    } else {
+      if (banCount(S.picker) >= S.banLimit[S.picker]) { flashNotice('禁用名额已用完'); return; }
+      S.bans.push({ id: f.id, side: S.picker });
+      if (S.picks[0] === f) S.picks[0] = null;
+      if (S.picks[1] === f) S.picks[1] = null;
+      renderDetail(S.picks[S.picker]);
+    }
+    renderGrid();
+    renderPicked();
+  }
+
   function pick(f) {
     if (S.locked[S.picker]) return;
+    if (isBanned(f)) { flashNotice('该角色已被禁用'); return; }
     S.picks[S.picker] = f;
     renderGrid();
     renderDetail(f);
@@ -265,6 +319,7 @@
       return;
     }
     S.locked[S.picker] = true;
+    S.banMode = false;
     if (S.picker === 0) {
       S.picker = 1;
       renderGrid();
@@ -282,6 +337,8 @@
     S.locked = [false, false];
     S.picker = 0;
     S.filter = '全部';
+    S.bans = [];
+    S.banMode = false;
     buildFilters();
     renderGrid();
     renderDetail(null);
@@ -300,17 +357,30 @@
     var card = e.target.closest('.card');
     if (!card) return;
     var f = ROSTER.find(function (x) { return x.id === card.dataset.id; });
-    if (f) pick(f);
+    if (f) { if (S.banMode) toggleBan(f); else pick(f); }
   });
 
   $('btn-lock').addEventListener('click', lockPick);
   $('btn-random').addEventListener('click', function () {
     if (S.locked[S.picker]) return;
-    var pool = rosterList();
+    var pool = rosterList().filter(function (f) { return !isBanned(f); });
     if (!pool.length) return;
     pick(pool[Math.floor(Math.random() * pool.length)]);
   });
   $('btn-reset').addEventListener('click', resetSelect);
+  $('btn-ban-mode').addEventListener('click', toggleBanMode);
+  [0, 1].forEach(function (side) {
+    $('ban-limit-' + side).addEventListener('change', function (e) {
+      S.banLimit[side] = parseInt(e.target.value, 10) || 0;
+      while (banCount(side) > S.banLimit[side]) {
+        for (var i = S.bans.length - 1; i >= 0; i--) {
+          if (S.bans[i].side === side) { S.bans.splice(i, 1); break; }
+        }
+      }
+      renderGrid();
+      renderPicked();
+    });
+  });
   $('btn-start').addEventListener('click', function () { resetSelect(); show('select'); });
   $('btn-back-title').addEventListener('click', function () { show('title'); });
 

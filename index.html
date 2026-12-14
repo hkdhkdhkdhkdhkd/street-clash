@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=1.9.0">
+<link rel="stylesheet" href="style.css?v=1.9.1">
 </head>
 <body>
 <div id="app">
@@ -38,7 +38,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">45 名角色 · 每人 4~5 个专属技能 + 超必杀 · 豪轲栋/杰米/揍月田独有爆发形态 · 三局两胜</div>
-      <div class="version-line">V1.9.0 · 更新于 2026-12-14 19:30</div>
+      <div class="version-line">V1.9.1 · 更新于 2026-12-14 19:41</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -54,6 +54,13 @@
 
     <div class="select-body">
       <div class="roster-side">
+        <div class="ban-row">
+          <span class="ban-title">禁用角色</span>
+          <label class="ban-limit">P1 <select id="ban-limit-0"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+          <label class="ban-limit">P2 <select id="ban-limit-1"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+          <button id="btn-ban-mode" class="btn btn-ghost btn-sm">进入禁用</button>
+          <span class="ban-status" id="ban-status"></span>
+        </div>
         <div class="filters" id="filters"></div>
         <div class="roster-grid" id="roster-grid"></div>
       </div>
@@ -184,6 +191,7 @@
         <div class="rule"><b>驱动爆发</b>消耗 2 格，带霸体重击，格挡也会被破防并眩晕。</div>
         <div class="rule"><b>驱动招架</b>消耗 2 格，短时间内完全抵消一次攻击，回能量并弹开对手。</div>
         <div class="rule"><b>驱动冲刺</b>消耗 3 格，快速前冲，下一击伤害提升 40%。</div>
+        <div class="rule"><b>禁选</b>选人页可设置 P1 / P2 各禁用 0~3 名角色：先选择禁用名额，再点「进入禁用」，在角色卡上点击即可禁选或解禁。被禁角色会盖上红色「禁」字，无法被选择或随机到。</div>
         <div class="rule"><b>超必杀</b>能量满 100 释放，每人独立演出。攻击、被击、格挡都会积攒能量。</div>
         <div class="rule"><b>爆发形态</b>能量满时按 T / = 消耗全部能量觉醒 12 秒：伤害 ×1.35、受伤 ×0.78、移速 +20%、技能冷却恢复 ×1.7，并进入 1 秒无敌。豪轲栋「霸者降临」、杰米「醉龙觉醒」、揍月田「蟾蜍真身」各有专属皮肤；觉醒期间第 5 技能变为瞬影过肩摔 / 醉龙过肩摔。</div>
         <div class="rule"><b>二段跳</b>选人页可开关。开启后起跳后还能在空中再跳一次，可改变方向。</div>
@@ -193,7 +201,8 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <p><b>V1.9.0</b><span>2026-12-14 19:30</span>新增 4 名角色（共 45 名）：沈吉帅（铁肘流，技能含肘击、垫脚）、揍月田（蟾蜍，会吐口水，能量满按爆发键可变蟾蜍真身第二形态）、胃袋叔叔（大胃格斗，吞噬回血削驱动）、章以琛（足球格斗，抽射/任意球/滑铲）。臭臭新增「王从天降」：升空 2 秒，可用左右键调整落点，地面实时显示预落点圆环与光柱，落地范围重击。豪轲栋新增「影分身·乱舞」：召出两道金身残影，三段斩击并造成流血。</p>
+        <p><b>V1.9.1</b><span>2026-12-14 19:41</span>新增禁选规则：选人页可分别设置 P1 / P2 各禁用 0~3 名角色。点「进入禁用」后在角色卡上点击即可禁用或解禁，被禁角色盖红色「禁」字、变灰且无法被选择、无法随机到；已选中的角色被禁用会自动取消选择。名额用完会提示，锁定后自动退出禁用模式。</p>
+        <p><b>V1.9.0</b><span>2026-12-14 19:30</span>新增 4 名角色（共 45 名）：沈吉帅（铁肘流，肘击/垫脚）、揍月田（蟾蜍，吐口水，爆发变蟾蜍真身）、胃袋叔叔、章以琛（足球）。臭臭新增「王从天降」；豪轲栋新增「影分身·乱舞」。</p>
         <p><b>V1.8.2</b><span>2026-12-13 17:03</span>战斗画面底部改为按当前角色实时生成的完整键位提示：显示该角色每个技能的按键与技能名（爆发形态下第 5 招自动变为「瞬影过肩摔 / 醉龙过肩摔」），并标注爆发形态键；能量满时显示「爆发形态 T 就绪」金色高亮，爆发中显示剩余秒数。按爆发键但能量不足或角色没有爆发形态时，会弹出文字提示，不再毫无反应。</p>
         <p><b>V1.8.1</b><span>2026-12-13 16:54</span>大幅提升豪轲栋回血：全能架势每秒回复 5→20、持续时间 3.4→5.5 秒；超必杀吸血比例 45%→160%（命中一次几乎回满）；爆发形态期间额外每秒回复 8 点。其他角色回血数值不变。</p>
         <p><b>V1.8.0</b><span>2026-12-13 16:46</span>新增「爆发形态」：能量满按 T（P2 按 =）消耗全部能量觉醒 12 秒，伤害 ×1.35、受伤 ×0.78、移速 +20%、冷却恢复 ×1.7，并带 1 秒无敌。豪轲栋「霸者降临」：白金甲、金色光翼与光环，第 5 技能变为「瞬影过肩摔」——瞬移到对手背后立刻过肩摔（判定 100、抛距 200）。杰米「醉龙觉醒」：翠绿龙鳞、龙角、绿色龙气，第 5 技能变为「醉龙过肩摔」——超远抓取（判定 175、抛距 215）。头顶显示剩余时间。</p>
@@ -224,10 +233,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=1.9.0"></script>
-<script src="js/sfx.js?v=1.9.0"></script>
-<script src="js/fight.js?v=1.9.0"></script>
-<script src="js/render.js?v=1.9.0"></script>
-<script src="js/game.js?v=1.9.0"></script>
+<script src="js/roster.js?v=1.9.1"></script>
+<script src="js/sfx.js?v=1.9.1"></script>
+<script src="js/fight.js?v=1.9.1"></script>
+<script src="js/render.js?v=1.9.1"></script>
+<script src="js/game.js?v=1.9.1"></script>
 </body>
 </html>
