@@ -446,6 +446,7 @@
     var skin = king ? '#f6d3b2' : '#e6b489';
     if (king && burst) { suit = '#fff6d2'; suitDark = '#e0a92a'; }
     if (jamie && burst) { suit = '#2fd6a8'; suitDark = '#0d6353'; }
+    if (f.def.id === 'zouyuetian' && burst) { suit = '#4ecf6a'; suitDark = '#1d6b3a'; skin = '#c8eea0'; }
     var p = poseOf(f);
 
     ctx.save();
@@ -658,6 +659,27 @@
       ctx.beginPath(); ctx.moveTo(p.head.x + 8, p.head.y - 14); ctx.lineTo(p.head.x + 17, p.head.y - 30); ctx.stroke();
     }
 
+    // 揍月田第二形态：蟾蜍真身（大眼、大嘴、肚皮斑点）
+    if (f.def.id === 'zouyuetian' && burst) {
+      for (var te = -1; te <= 1; te += 2) {
+        ctx.fillStyle = '#eaf8b8';
+        ctx.beginPath(); ctx.arc(p.head.x + te * 10, p.head.y - 17, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1c2b16';
+        ctx.beginPath(); ctx.arc(p.head.x + te * 10, p.head.y - 17, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = '#20401f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(p.head.x, p.head.y + 1, 13, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,190,.32)';
+      for (var tb = 0; tb < 4; tb++) {
+        ctx.beginPath();
+        ctx.arc(-15 + tb * 10, -104 + (tb % 2) * 9, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     // 前臂
     limb(ctx, p.shoulder.x + 10, p.shoulder.y + 6, p.frontArm.elbow.x, p.frontArm.elbow.y, 12, suit);
     limb(ctx, p.frontArm.elbow.x, p.frontArm.elbow.y, p.frontArm.hand.x, p.frontArm.hand.y, 11, skin);
@@ -727,6 +749,66 @@
      写实化攻击特效：仅挥空残影 + 轻微气流
      命中特效全部移到 hit() 内按需生成
      ============================================================ */
+  // 王从天降：地面预落点提示
+  function drawDiveMarkers(ctx, battle) {
+    for (var i = 0; i < battle.f.length; i++) {
+      var f = battle.f[i];
+      if (f.state !== 'dive') continue;
+      var x = f.diveAimX;
+      var prog = Math.min(1, f.diveT / 2);
+      var pulse = 0.6 + Math.sin(battle.t * 14) * 0.2;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // 高空坠落光柱
+      var lg = ctx.createLinearGradient(0, 0, 0, GROUND);
+      lg.addColorStop(0, 'rgba(255,214,120,0)');
+      lg.addColorStop(1, 'rgba(255,214,120,' + (0.18 + prog * 0.22).toFixed(2) + ')');
+      ctx.fillStyle = lg;
+      ctx.fillRect(x - 26, 0, 52, GROUND);
+      // 预落点圆环
+      for (var r = 0; r < 3; r++) {
+        var rr = 145 * (1 - prog * 0.45) * (1 - r * 0.22);
+        ctx.strokeStyle = 'rgba(255,200,90,' + (0.55 * pulse - r * 0.12).toFixed(2) + ')';
+        ctx.lineWidth = 4 - r;
+        ctx.beginPath();
+        ctx.ellipse(x, GROUND - 2, rr, rr * 0.32, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // 十字准心
+      ctx.strokeStyle = 'rgba(255,236,160,.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 40, GROUND - 2); ctx.lineTo(x - 14, GROUND - 2);
+      ctx.moveTo(x + 14, GROUND - 2); ctx.lineTo(x + 40, GROUND - 2);
+      ctx.moveTo(x, GROUND - 26); ctx.lineTo(x, GROUND - 40);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 影分身：金色残影
+  function drawGhosts(ctx, battle) {
+    for (var i = 0; i < battle.f.length; i++) {
+      var f = battle.f[i];
+      if (!f.move || !f.move.cloneFx || f.move.t > f.move.total) continue;
+      var k = 1 - f.move.t / f.move.total;
+      for (var g = -1; g <= 1; g += 2) {
+        var gx = f.x + g * 76, gy = f.y;
+        ctx.save();
+        ctx.globalAlpha = 0.18 + k * 0.3;
+        ctx.fillStyle = '#ffe08a';
+        ctx.beginPath(); ctx.arc(gx, gy - 150, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(gx - 13, gy - 136); ctx.lineTo(gx + 13, gy - 136);
+        ctx.lineTo(gx + 9, gy - 84); ctx.lineTo(gx - 9, gy - 84);
+        ctx.closePath(); ctx.fill();
+        ctx.fillRect(gx - 9, gy - 84, 7, 84);
+        ctx.fillRect(gx + 2, gy - 84, 7, 84);
+        ctx.restore();
+      }
+    }
+  }
+
   function drawAttackFx(ctx, f, battle) {
     if (f.state !== 'attack' || !f.move) return;
     var m = f.move;
@@ -1316,6 +1398,8 @@
     drawStage(ctx, battle, now);
 
     var order = battle.f.slice().sort(function (a, b) { return a.y - b.y; });
+    drawDiveMarkers(ctx, battle);
+    drawGhosts(ctx, battle);
     for (var i = 0; i < order.length; i++) drawFighter(ctx, order[i], battle);
     for (var j = 0; j < order.length; j++) drawAttackFx(ctx, order[j], battle);
 

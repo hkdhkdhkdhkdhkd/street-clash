@@ -448,7 +448,7 @@ window.ROSTER = [
     skills: [
       { n: '臭气连打', c: 0, cd: 0, p: 1.15, e: ['multi'], d: '贴身连打，带起一阵臭气' },
       { n: '隔夜袜弹', c: 1, cd: 2, p: 1.2, k: 'slow', e: ['slow'], d: '扔出隔夜袜，命中后对手被熏得减速' },
-      { n: '捂鼻闪避', c: 0, cd: 2, p: 0, e: ['counter', 'defUp'], d: '捂住鼻子后撤，进入反击姿态' },
+      { n: '王从天降', c: 2, cd: 3, p: 2.2, k: 'dive', range: 140, e: ['unguard', 'stun'], d: '升空 2 秒，可左右控制落点（地面显示预落点），落地范围重击' },
       { n: '臭屁云', c: 1, cd: 2, p: 1.5, e: ['burn', 'driveDrain'], d: '臭气云持续灼伤，并削减 1 格驱动' },
       { n: '臭气背摔', c: 1, cd: 3, p: 1.9, range: 118, throwDist: 162, e: ['unguard', 'throw', 'stun'], d: '抓取后把对手熏晕并摔到身后' }
     ],
@@ -474,10 +474,59 @@ window.ROSTER = [
       { n: '天龙脚', c: 1, cd: 1, p: 2.0, e: ['counter'], d: '对空升天脚，命中后进入反击姿态' },
       { n: '全能架势', c: 0, cd: 1, p: 0, e: ['atkUp', 'defUp', 'armor', 'regen'], d: '同时提升攻防、减伤并持续回复' },
       { n: '破界一击', c: 2, cd: 1, p: 2.6, e: ['unguard', 'stun'], d: '无视格挡的一击，命中眩晕' },
-      { n: '王者连斩', c: 1, cd: 1, p: 2.4, k: 'teleport', range: 110, e: ['unguard', 'bleed'], d: '瞬移到对手背后三段斩，可造成流血' }
+      { n: '影分身·乱舞', c: 1, cd: 1, p: 2.4, k: 'multi', hits: 3, range: 140, e: ['unguard', 'bleed'], d: '召出两道影分身围杀，三段斩击并造成流血' }
     ],
     super: { n: '霸者天临', p: 3.9, e: ['unguard', 'lifesteal', 'stun'], d: '超必杀 · 霸者天临，无视防御、吸血并眩晕' },
     burst: { n: '霸者降临', dur: 12 }
+  },
+  {
+    id: 'shenjishuai', name: '沈吉帅', en: 'SHEN JISHUAI', style: '铁肘流 · 肘王', tag: '均衡', kanji: '肘', hue: 205,
+    hp: 100, atk: 12, def: 10, spd: 11,
+    skills: [
+      { n: '肘击', c: 0, cd: 0, p: 1.6, e: ['pierce'], d: '贴身重肘，穿透部分防御' },
+      { n: '垫脚', c: 0, cd: 1, p: 1.0, e: ['slow', 'driveDrain'], d: '一脚踩住对手脚背，减速并削减 1 格驱动' },
+      { n: '铁肘突进', c: 1, cd: 2, p: 1.9, k: 'teleport', range: 100, e: ['armor'], d: '突进到对手身前，铁肘开路' },
+      { n: '迎击肘', c: 0, cd: 2, p: 0, e: ['counter', 'armor'], d: '摆肘迎击，进入反击姿态并短暂霸体' },
+      { n: '过肩摔', c: 1, cd: 2, p: 1.9, range: 120, throwDist: 170, e: ['unguard', 'throw', 'stun'], d: '抓取后摔到身后，附带眩晕' }
+    ],
+    super: { n: '肘王降世', p: 3.2, e: ['pierce', 'stun'], d: '超必杀 · 连续铁肘终结' }
+  },
+  {
+    id: 'zouyuetian', name: '揍月田', en: 'ZOU YUETIAN', style: '蟾蜍格斗 · 蟾蜍', tag: '技巧', kanji: '蟾', hue: 118,
+    hp: 104, atk: 11, def: 10, spd: 9,
+    skills: [
+      { n: '吐口水', c: 1, cd: 1, p: 1.2, k: 'projectile', e: ['slow'], d: '吐出粘稠口水，命中后减速' },
+      { n: '长舌抽击', c: 1, cd: 2, p: 1.5, k: 'pull', range: 210, e: ['unguard'], d: '长舌远距离卷住对手，拉到身前' },
+      { n: '蛤蟆跳', c: 1, cd: 2, p: 1.7, e: ['armor'], d: '蛤蟆式跃起压击，带霸体' },
+      { n: '剧毒口水', c: 1, cd: 3, p: 1.3, k: 'projectile', e: ['burn', 'slow'], d: '剧毒口水，持续灼伤并减速' },
+      { n: '蹬腿', c: 1, cd: 2, p: 1.8, e: ['stun'], d: '蟾蜍蹬腿，命中眩晕' }
+    ],
+    super: { n: '万蟾朝宗', p: 3.1, e: ['unguard', 'slow'], d: '超必杀 · 万蟾齐鸣' },
+    burst: { n: '蟾蜍真身', dur: 12 }
+  },
+  {
+    id: 'weidaishushu', name: '胃袋叔叔', en: 'UNCLE STOMACH', style: '大胃格斗 · 胃袋', tag: '重装', kanji: '胃', hue: 28,
+    hp: 116, atk: 13, def: 12, spd: 6,
+    skills: [
+      { n: '肚皮顶', c: 0, cd: 1, p: 1.6, e: ['armor'], d: '挺着肚子硬顶过去，带霸体' },
+      { n: '大胃吞噬', c: 2, cd: 3, p: 1.7, e: ['lifesteal', 'driveDrain'], d: '一口吞下攻击并回血，削对手 1 格驱动' },
+      { n: '饱嗝冲击', c: 1, cd: 2, p: 1.3, k: 'projectile', e: ['slow'], d: '打出带酸味的饱嗝气团' },
+      { n: '滚地肉弹', c: 2, cd: 3, p: 2.0, e: ['armor', 'unguard'], d: '缩成肉球滚撞，破防' },
+      { n: '压顶屁股', c: 1, cd: 3, p: 2.1, e: ['unguard', 'stun'], d: '屁股坐压，命中眩晕' }
+    ],
+    super: { n: '无限胃口', p: 3.3, e: ['lifesteal', 'unguard'], d: '超必杀 · 把对手连人带气一起吃下' }
+  },
+  {
+    id: 'zhangyichen', name: '章以琛', en: 'ZHANG YICHEN', style: '足球格斗 · 足球', tag: '技巧', kanji: '球', hue: 195,
+    hp: 96, atk: 12, def: 9, spd: 13,
+    skills: [
+      { n: '抽射', c: 1, cd: 1, p: 1.3, k: 'projectile', e: [], d: '把足球抽射出去' },
+      { n: '倒钩', c: 1, cd: 2, p: 1.8, e: ['counter'], d: '倒挂金钩，对空反击' },
+      { n: '盘带过人', c: 0, cd: 2, p: 0, e: ['atkUp'], d: '连续盘带，提升攻击力' },
+      { n: '任意球', c: 2, cd: 3, p: 2.0, k: 'projectile', e: ['stun'], d: '弧线任意球，命中眩晕' },
+      { n: '滑铲', c: 1, cd: 2, p: 1.5, e: ['slow', 'driveDrain'], d: '贴地滑铲，减速并削减 1 格驱动' }
+    ],
+    super: { n: '世界波', p: 3.2, e: ['pierce', 'stun'], d: '超必杀 · 凌空世界波' }
   }
 ];
 
@@ -529,5 +578,6 @@ window.SUPER_ANIM = {
   fuerte: 'fuerte', cody: 'cody', guy: 'tatsumaki', ibuki: 'ibuki',
   makoto: 'makoto', deejay: 'deejay', hawk: 'hawk', feilong: 'hadouken',
   adon: 'adon', nash: 'sonic', urien: 'urien', elena: 'elena',
-  luke: 'luke', jamie: 'jamie', yuxiangwei: 'stink', zhengguyuan: 'bone', haokedong: 'king'
+  luke: 'luke', jamie: 'jamie', yuxiangwei: 'stink', zhengguyuan: 'bone', haokedong: 'king',
+  shenjishuai: 'elbow', zouyuetian: 'toad', weidaishushu: 'belly', zhangyichen: 'soccer'
 };

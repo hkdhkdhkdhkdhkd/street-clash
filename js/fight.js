@@ -192,6 +192,27 @@
     if (f.comboTimer <= 0) f.combo = 0;
     for (var c = 0; c < f.cds.length; c++) if (f.cds[c] > 0) f.cds[c] = Math.max(0, f.cds[c] - dt * (f.burstT > 0 ? 1.7 : 1));
 
+    // 王从天降：升空 2 秒，可用左右键调整落点，落地范围重击
+    if (f.state === 'dive') {
+      f.diveT += dt;
+      f.y = -Math.min(1, f.diveT / 0.3) * 540;
+      var aimDir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
+      if (aimDir) f.diveAimX = clamp(f.diveAimX + aimDir * 320 * dt, 90, 1190);
+      f.x = f.diveAimX;
+      if (f.diveT >= 2.0) {
+        f.state = 'idle';
+        f.y = 0; f.vy = 0; f.airborne = false;
+        f.move = null;
+        this.shake = Math.max(this.shake || 0, 16);
+        this.pops.push({ x: f.diveAimX, y: -120, vy: -40, life: 1, max: 1, text: '王从天降!', color: '#ffe08a', size: 24 });
+        if (opp.hp > 0 && opp.invuln <= 0 && Math.abs(opp.x - f.diveAimX) < 145) {
+          this.hit(f, opp, { name: '王从天降', dmg: f.diveDmg, effects: ['unguard', 'stun'], hitstun: .6, kb: 240 });
+        }
+        if (window.SFX && window.SFX.ko) window.SFX.ko();
+      }
+      return;
+    }
+
     // 驱动恢复 / 燃烧
     if (f.burned > 0) {
       f.burned -= dt;
@@ -544,9 +565,17 @@
       m.pspd = 640; m.radius = 15 + sk.p * 4;
     } else if (kind === 'multi') {
       m.startup = .1; m.active = .14; m.recovery = .34; m.total = .58;
-      m.dmg = sk.p * 7.2; m.multi = true; m.hits = 2;
-      m.range = 96; m.y = -150; m.h = 90; m.kb = 75; m.hitstun = .17; m.blockstun = .12;
+      m.hits = sk.hits || 2;
+      m.dmg = sk.p * (m.hits > 2 ? 4.8 : 7.2); m.multi = true;
+      m.range = sk.range || 96; m.y = -150; m.h = 90; m.kb = 75; m.hitstun = .17; m.blockstun = .12;
       m.anim = 'kick';
+      m.cloneFx = sk.n === '影分身·乱舞';
+    } else if (kind === 'dive') {
+      f.state = 'dive';
+      f.diveT = 0; f.diveAimX = f.x; f.diveDmg = sk.p * 13; f.airborne = true;
+      f.move = { name: sk.n, t: 0, hasHit: true, dmg: 0, total: 2.5, effects: [], anim: 'jump', isSkill: true };
+      this.pops.push({ x: f.x, y: -80, vy: -50, life: .9, max: .9, text: '王从天降 · 瞄准落点', color: '#ffe08a', size: 16 });
+      return;
     } else if (kind === 'grab') {
       m.startup = .16; m.active = .09; m.recovery = .45; m.total = .7;
       m.dmg = sk.p * 13; m.range = sk.range || 80; m.y = -156; m.h = 100;
