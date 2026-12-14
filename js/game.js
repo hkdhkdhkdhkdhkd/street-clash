@@ -36,7 +36,6 @@
     screen: 'lock',
     picks: [null, null],
     locked: [false, false],
-    banLimit: [0, 0],
     bans: [],
     banMode: false,
     picker: 0,
@@ -255,11 +254,11 @@
   }
 
   // ---------------- 禁选 ----------------
-  function banCount(side) {
-    return S.bans.filter(function (b) { return b.side === side; }).length;
-  }
+  var BAN_PWD = '20120910';
+  var pwdTarget = null;
+
   function isBanned(f) {
-    return S.bans.some(function (b) { return b.id === f.id; });
+    return S.bans.indexOf(f.id) >= 0;
   }
   function flashNotice(msg) {
     els.pickerChip.textContent = msg;
@@ -272,34 +271,80 @@
   function renderBanRow() {
     var s = $('ban-status');
     if (!s) return;
-    s.innerHTML = 'P1 已禁 <span class="' + (banCount(0) ? 'on' : '') + '">' + banCount(0) + '</span>/' + S.banLimit[0] +
-      ' · P2 已禁 <span class="' + (banCount(1) ? 'on' : '') + '">' + banCount(1) + '</span>/' + S.banLimit[1];
+    var n = S.bans.length;
+    s.innerHTML = '已禁用 <span class="' + (n ? 'on' : '') + '">' + n + '</span> 名 · 数量不限' +
+      (S.banMode ? ' · 点击角色切换禁用' : '');
     var btn = $('btn-ban-mode');
     if (!btn) return;
     btn.classList.toggle('active', S.banMode);
     btn.textContent = S.banMode ? '退出禁用' : '进入禁用';
-    btn.disabled = !S.banMode && (S.locked[S.picker] || S.banLimit[S.picker] === 0);
+    btn.disabled = !S.banMode && S.locked[S.picker];
   }
   function toggleBanMode() {
     if (S.locked[S.picker]) { flashNotice('已锁定，无法禁用'); return; }
-    if (!S.banMode && S.banLimit[S.picker] === 0) { flashNotice('当前禁用名额为 0'); return; }
     S.banMode = !S.banMode;
     renderBanRow();
   }
-  function toggleBan(f) {
-    var i = -1;
-    for (var k = 0; k < S.bans.length; k++) if (S.bans[k].id === f.id) { i = k; break; }
-    if (i >= 0) {
-      S.bans.splice(i, 1);
-    } else {
-      if (banCount(S.picker) >= S.banLimit[S.picker]) { flashNotice('禁用名额已用完'); return; }
-      S.bans.push({ id: f.id, side: S.picker });
-      if (S.picks[0] === f) S.picks[0] = null;
-      if (S.picks[1] === f) S.picks[1] = null;
-      renderDetail(S.picks[S.picker]);
-    }
+  function applyBan(f) {
+    if (isBanned(f)) return;
+    S.bans.push(f.id);
+    if (S.picks[0] === f) S.picks[0] = null;
+    if (S.picks[1] === f) S.picks[1] = null;
+    renderDetail(S.picks[S.picker]);
     renderGrid();
     renderPicked();
+  }
+  function toggleBan(f) {
+    var i = S.bans.indexOf(f.id);
+    if (i >= 0) {
+      S.bans.splice(i, 1);
+      renderGrid();
+      renderPicked();
+      return;
+    }
+    if (f.id === 'haokedong') { openBanPwd(f); return; }
+    applyBan(f);
+  }
+
+  /* 禁用受保护角色时的密码弹层 */
+  var banPwdEl = $('ban-pwd');
+  var banPwdInput = $('ban-pwd-input');
+  var banPwdMsg = $('ban-pwd-msg');
+
+  function openBanPwd(f) {
+    if (!banPwdEl) return;
+    pwdTarget = f;
+    $('ban-pwd-title').textContent = '禁用 ' + f.name;
+    banPwdInput.value = '';
+    banPwdMsg.textContent = '';
+    banPwdEl.hidden = false;
+    setTimeout(function () { banPwdInput.focus(); }, 30);
+  }
+  function closeBanPwd() {
+    pwdTarget = null;
+    if (banPwdEl) banPwdEl.hidden = true;
+  }
+  function confirmBanPwd() {
+    if (!pwdTarget) return;
+    if (banPwdInput.value.trim() !== BAN_PWD) {
+      banPwdMsg.textContent = '密码错误，无法禁用';
+      banPwdInput.value = '';
+      banPwdInput.focus();
+      return;
+    }
+    var f = pwdTarget;
+    closeBanPwd();
+    applyBan(f);
+  }
+  if (banPwdEl) {
+    $('ban-pwd-ok').addEventListener('click', confirmBanPwd);
+    $('ban-pwd-cancel').addEventListener('click', closeBanPwd);
+    banPwdEl.addEventListener('click', function (e) { if (e.target === banPwdEl) closeBanPwd(); });
+    banPwdInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); confirmBanPwd(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeBanPwd(); }
+      e.stopPropagation();
+    });
   }
 
   function pick(f) {
@@ -339,6 +384,7 @@
     S.filter = '全部';
     S.bans = [];
     S.banMode = false;
+    closeBanPwd();
     buildFilters();
     renderGrid();
     renderDetail(null);
@@ -369,18 +415,6 @@
   });
   $('btn-reset').addEventListener('click', resetSelect);
   $('btn-ban-mode').addEventListener('click', toggleBanMode);
-  [0, 1].forEach(function (side) {
-    $('ban-limit-' + side).addEventListener('change', function (e) {
-      S.banLimit[side] = parseInt(e.target.value, 10) || 0;
-      while (banCount(side) > S.banLimit[side]) {
-        for (var i = S.bans.length - 1; i >= 0; i--) {
-          if (S.bans[i].side === side) { S.bans.splice(i, 1); break; }
-        }
-      }
-      renderGrid();
-      renderPicked();
-    });
-  });
   $('btn-start').addEventListener('click', function () { resetSelect(); show('select'); });
   $('btn-back-title').addEventListener('click', function () { show('title'); });
 

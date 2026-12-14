@@ -181,13 +181,34 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 /* 禁选 */
 .ban-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .ban-title { font-size: 10px; letter-spacing: 2px; color: #8a8798; }
-.ban-limit { font-size: 11px; color: #b9b6c6; display: inline-flex; align-items: center; gap: 5px; }
-.ban-limit select {
-  background: rgba(18, 20, 30, .9); color: #e6e4f0; border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 4px; font-size: 11px; padding: 2px 4px; outline: none;
-}
 .ban-status { font-size: 10px; color: #8a8798; letter-spacing: 1px; }
 .ban-status .on { color: #ff7a7a; font-weight: 700; }
+
+/* 禁用密码弹层 */
+.ban-pwd {
+  position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+  background: rgba(6, 8, 14, .78); backdrop-filter: blur(6px);
+}
+.ban-pwd[hidden] { display: none; }
+.ban-pwd-card {
+  width: 320px; padding: 22px 22px 18px; border-radius: 12px;
+  background: linear-gradient(160deg, #1b1f2b, #12141d);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+  text-align: center;
+}
+.ban-pwd-kicker { font-size: 9px; letter-spacing: 3px; color: #ff9a9a; }
+.ban-pwd-title { margin: 6px 0 4px; font-size: 17px; color: #f0eefb; letter-spacing: 1px; }
+.ban-pwd-tip { margin: 0 0 12px; font-size: 11px; color: #8a8798; line-height: 1.6; }
+.ban-pwd-input {
+  width: 100%; padding: 9px 11px; border-radius: 7px; text-align: center; letter-spacing: 4px;
+  background: rgba(10, 12, 18, .9); color: #fff; border: 1px solid rgba(255, 255, 255, .16);
+  font-size: 15px; outline: none;
+}
+.ban-pwd-input:focus { border-color: rgba(120, 140, 255, .7); box-shadow: 0 0 0 3px rgba(90, 110, 255, .18); }
+.ban-pwd-msg { min-height: 15px; margin-top: 7px; font-size: 10px; color: #ff8181; letter-spacing: 1px; }
+.ban-pwd-actions { display: flex; gap: 9px; margin-top: 6px; }
+.ban-pwd-actions .btn { flex: 1; }
 .card.is-banned { opacity: .55; filter: grayscale(.85); }
 .card.is-banned::before {
   content: '禁'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;

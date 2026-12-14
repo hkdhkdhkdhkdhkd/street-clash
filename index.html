@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=1.9.5">
+<link rel="stylesheet" href="style.css?v=1.9.6">
 </head>
 <body>
 <div id="app">
@@ -38,7 +38,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">45 名角色 · 每人 4~5 个专属技能 + 超必杀 · 豪轲栋/杰米/揍月田独有爆发形态 · 三局两胜</div>
-      <div class="version-line">V1.9.5 · 更新于 2026-12-14 20:21</div>
+      <div class="version-line">V1.9.6 · 更新于 2026-12-14 20:58</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -56,8 +56,6 @@
       <div class="roster-side">
         <div class="ban-row">
           <span class="ban-title">禁用角色</span>
-          <label class="ban-limit">P1 <select id="ban-limit-0"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-          <label class="ban-limit">P2 <select id="ban-limit-1"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
           <button id="btn-ban-mode" class="btn btn-ghost btn-sm">进入禁用</button>
           <span class="ban-status" id="ban-status"></span>
         </div>
@@ -77,6 +75,20 @@
         <button id="btn-lock" class="btn btn-hero">P1 锁定</button>
       </div>
     </footer>
+
+    <div class="ban-pwd" id="ban-pwd" hidden>
+      <div class="ban-pwd-card">
+        <div class="ban-pwd-kicker">LOCKED FIGHTER</div>
+        <h3 class="ban-pwd-title" id="ban-pwd-title">禁用 豪轲栋</h3>
+        <p class="ban-pwd-tip">该角色受保护，禁用需要输入密码</p>
+        <input id="ban-pwd-input" class="ban-pwd-input" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="请输入密码">
+        <div class="ban-pwd-msg" id="ban-pwd-msg"></div>
+        <div class="ban-pwd-actions">
+          <button id="ban-pwd-cancel" class="btn btn-ghost btn-sm">取消</button>
+          <button id="ban-pwd-ok" class="btn btn-hero btn-sm">确认禁用</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ============ 战斗页 ============ -->
@@ -201,9 +213,22 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 29 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 31 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V1.9.6</b><span>2026-12-14 20:58</span><em>禁用规则重做 · 不限数量</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>系统 · 禁用角色</h4><ul>
+              <li>取消 P1 / P2 各自的禁用名额设置，移除 0~3 个的数量下拉框。</li>
+              <li>改为直接点选要禁用的角色，数量不设上限；再次点击同一角色即可解除禁用。</li>
+              <li>禁用状态为双方共用，被禁角色卡片显示红色「禁」字并变灰，无法被选择，也不会进入随机选择池。</li>
+              <li>禁用豪轲栋时弹出密码验证层：密码正确才生效，错误则提示「密码错误，无法禁用」并保留弹层。</li>
+              <li>密码仅用于本地验证，不在界面、版本记录或任何公开文件中显示。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V1.9.5</b><span>2026-12-14 20:21</span><em>技能动作写实化 · 吐口水重做</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>表现 · 吐口水（揍月田）</h4><ul>
@@ -653,10 +678,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=1.9.5"></script>
-<script src="js/sfx.js?v=1.9.5"></script>
-<script src="js/fight.js?v=1.9.5"></script>
-<script src="js/render.js?v=1.9.5"></script>
-<script src="js/game.js?v=1.9.5"></script>
+<script src="js/roster.js?v=1.9.6"></script>
+<script src="js/sfx.js?v=1.9.6"></script>
+<script src="js/fight.js?v=1.9.6"></script>
+<script src="js/render.js?v=1.9.6"></script>
+<script src="js/game.js?v=1.9.6"></script>
 </body>
 </html>
