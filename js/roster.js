@@ -489,7 +489,7 @@ window.ROSTER = [
       { n: '变向突破', c: 0, cd: 2, p: 0, e: ['atkUp', 'armor'], d: '体前变向过人，提升攻击并短暂霸体' },
       { n: '向前肘击', c: 1, cd: 2, p: 2.4, k: 'elbow', e: ['unguard', 'stun'], d: '向前顶肘，把对手肘飞出去并眩晕' }
     ],
-    super: { n: '压哨绝杀', p: 3.3, e: ['pierce', 'stun'], d: '超必杀 · 把对手拉进投篮场比投篮，我先命中则重创对手，对手先命中则我大量回血' }
+    super: { n: '压哨绝杀', p: 3.3, e: ['pierce', 'stun'], d: '超必杀 · 把对手拉进投篮场比投篮，双方各自按键控制出手时机，我先命中则重创对手，对手先命中则我大量回血' }
   },
   {
     id: 'zouyuetian', name: '揍月田', en: 'ZOU YUETIAN', style: '蟾蜍格斗 · 蟾蜍', tag: '技巧', kanji: '蟾', hue: 118,

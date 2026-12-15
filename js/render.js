@@ -1189,8 +1189,7 @@
     var att = battle.f[s.owner];
     var def = battle.f[1 - s.owner];
     var intro = Math.min(1, s.t / 0.6);
-    var shot = s.plan[s.idx] || null;
-    var shooter = shot ? (shot.who === 0 ? att : def) : att;
+    var shooter = s.who === 1 ? def : att;
     var rimX = 1042, rimY = 300;
 
     // 球馆背景
@@ -1308,22 +1307,52 @@
     ctx.textAlign = 'left';
     ctx.restore();
 
+    // 出手时机条（双方玩家各自按键出手）
+    if (s.phase === 'aim') {
+      var gw = 460, gh = 18, gx = W / 2 - gw / 2, gy = 126;
+      var isP1 = shooter.player === 0;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '800 15px/1 system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = isP1 ? '#8fd8ff' : '#ffb37a';
+      ctx.fillText(shooter.def.name + ' 出手 · 按 ' + (isP1 ? 'J' : '1') + ' 在绿色区域出手', W / 2, gy - 12);
+      ctx.fillStyle = 'rgba(6,10,18,.85)';
+      rr(ctx, gx, gy, gw, gh, gh / 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(140,180,255,.35)';
+      ctx.lineWidth = 2;
+      rr(ctx, gx, gy, gw, gh, gh / 2); ctx.stroke();
+      // 命中区 ±8.5%
+      var zx = gx + gw * (0.5 - 0.085), zw = gw * 0.17;
+      var zg = ctx.createLinearGradient(zx, 0, zx + zw, 0);
+      zg.addColorStop(0, '#2f8f63'); zg.addColorStop(.5, '#7dffb0'); zg.addColorStop(1, '#2f8f63');
+      ctx.fillStyle = zg;
+      rr(ctx, zx, gy, zw, gh, gh / 2); ctx.fill();
+      // 完美命中线
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.fillRect(gx + gw * 0.5 - 1.5, gy - 4, 3, gh + 8);
+      // 指针
+      var mx = gx + gw * s.gauge;
+      ctx.fillStyle = isP1 ? '#6ad0ff' : '#ff9f5a';
+      ctx.fillRect(mx - 2.5, gy - 9, 5, gh + 18);
+      ctx.restore();
+    }
+
     // 双方球员
     drawFighter(ctx, att, battle);
     drawFighter(ctx, def, battle);
 
     // 篮球
     var bx, by, br = 14;
-    if (s.phase === 'fly' && shot) {
+    if (s.phase === 'fly') {
       var p = Math.min(1, s.phaseT / .52);
       var sx = shooter.x + 30, sy = GROUND - 176;
-      var ex = shot.make ? rimX - 6 : rimX - 64;
-      var ey = shot.make ? rimY - 4 : rimY + 16;
+      var ex = s.make ? rimX - 6 : rimX - 64;
+      var ey = s.make ? rimY - 4 : rimY + 16;
       bx = sx + (ex - sx) * p;
       by = sy + (ey - sy) * p - 190 * Math.sin(Math.PI * p);
-    } else if (s.phase === 'settle' && shot) {
+    } else if (s.phase === 'settle') {
       var q = Math.min(1, s.phaseT / .5);
-      if (shot.make) {
+      if (s.make) {
         bx = rimX - 6; by = rimY + 6 + q * 120;
       } else {
         bx = rimX - 64 - q * 170; by = rimY + 16 - Math.sin(Math.PI * q) * 80 + q * 110;
@@ -1350,10 +1379,10 @@
     ctx.restore();
 
     // 飞行拖尾
-    if (s.phase === 'fly' && shot) {
+    if (s.phase === 'fly') {
       var tsx = shooter.x + 30, tsy = GROUND - 176;
-      var tex = shot.make ? rimX - 6 : rimX - 64;
-      var tey = shot.make ? rimY - 4 : rimY + 16;
+      var tex = s.make ? rimX - 6 : rimX - 64;
+      var tey = s.make ? rimY - 4 : rimY + 16;
       for (var tr = 1; tr <= 5; tr++) {
         var tp = Math.max(0, p - tr * 0.07);
         var tx = tsx + (tex - tsx) * tp;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=1.9.7">
+<link rel="stylesheet" href="style.css?v=1.9.8">
 </head>
 <body>
 <div id="app">
@@ -38,7 +38,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">45 名角色 · 每人 4~5 个专属技能 + 超必杀 · 豪轲栋/杰米/揍月田独有爆发形态 · 三局两胜</div>
-      <div class="version-line">V1.9.7 · 更新于 2026-12-15 21:42</div>
+      <div class="version-line">V1.9.8 · 更新于 2026-12-15 22:15</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -213,9 +213,22 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 32 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 33 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V1.9.8</b><span>2026-12-15 22:15</span><em>投篮对决改为双方玩家亲自出手</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>超必杀 · 压哨绝杀（玩家控制）</h4><ul>
+              <li>投篮对决不再自动判定：轮到谁出手，就由该玩家自己按键（P1 用 J / K / L，P2 用 1 / 2 / 3）。</li>
+              <li>屏幕上方新增出手时机条，指针来回移动，绿色命中区 ±8.5%，正中白线为完美命中。</li>
+              <li>命中即加分并结束对决：沈吉帅命中造成 3.3×13 伤害（破防、无视格挡、击飞眩晕）；对手命中则沈吉帅回复 36% 体力。</li>
+              <li>打铁或 3.2 秒未出手判违例，自动换另一方出手；每投一次指针速度小幅加快。</li>
+              <li>双方各投 4 次全部落空则超必杀落空，不产生任何效果。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V1.9.7</b><span>2026-12-15 21:42</span><em>沈吉帅投篮场超必杀 · 向前肘击</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>超必杀 · 压哨绝杀（沈吉帅重做）</h4><ul>
@@ -696,10 +709,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=1.9.7"></script>
-<script src="js/sfx.js?v=1.9.7"></script>
-<script src="js/fight.js?v=1.9.7"></script>
-<script src="js/render.js?v=1.9.7"></script>
-<script src="js/game.js?v=1.9.7"></script>
+<script src="js/roster.js?v=1.9.8"></script>
+<script src="js/sfx.js?v=1.9.8"></script>
+<script src="js/fight.js?v=1.9.8"></script>
+<script src="js/render.js?v=1.9.8"></script>
+<script src="js/game.js?v=1.9.8"></script>
 </body>
 </html>

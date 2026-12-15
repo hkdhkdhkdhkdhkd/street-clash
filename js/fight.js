@@ -137,7 +137,7 @@
     }
 
     if (this.superFx) {
-      this.updateSuper(dt);
+      this.updateSuper(dt, inputs);
       this.checkKO();
       return;
     }
@@ -696,22 +696,12 @@
     att.shootPose = 'hold';
     def.shootPose = 'hold';
 
-    // 投篮命中率：沈吉帅 80%，对手 42%；双方轮流出手，先命中者决定结果
-    var plan = [];
-    var decided = false;
-    for (var r = 0; r < 3 && !decided; r++) {
-      var mine = Math.random() < 0.8;
-      plan.push({ who: 0, make: mine });
-      if (mine) { decided = true; break; }
-      var foe = Math.random() < 0.42;
-      plan.push({ who: 1, make: foe });
-      if (foe) decided = true;
-    }
-    if (!decided) plan.push({ who: 0, make: true });
-
+    // 双方都由玩家自己控制出手：时机条指针进入绿区时按键出手即命中，先命中者决定结果
     this.superFx = {
-      owner: att.player, special: 'shootout', t: 0, dur: 12,
-      phase: 'intro', phaseT: 0, idx: 0, plan: plan,
+      owner: att.player, special: 'shootout', t: 0, dur: 30,
+      phase: 'intro', phaseT: 0,
+      who: 0, shots: 0, gauge: 0.06, gdir: 1, gspd: 0.85,
+      make: null, perfect: false, timeout: false,
       result: null, score: [0, 0], msg: '', msgT: 0
     };
     this.superFlash = .3;
@@ -719,7 +709,7 @@
     if (window.SFX) window.SFX.super();
   };
 
-  Battle.prototype.updateShootout = function (dt) {
+  Battle.prototype.updateShootout = function (dt, inputs) {
     var s = this.superFx;
     var att = this.f[s.owner];
     var def = this.f[1 - s.owner];
@@ -729,15 +719,16 @@
     att.state = 'super';
 
     // 安全兜底：异常情况下强制收尾
-    if (s.t >= 12 && s.phase !== 'outro') { s.phase = 'outro'; s.phaseT = 0; }
+    if (s.t >= 30 && s.phase !== 'outro') { s.phase = 'outro'; s.phaseT = 0; }
 
     if (s.phase === 'intro') {
       att.shootPose = 'hold'; def.shootPose = 'hold';
-      if (s.phaseT >= 1.1) { s.phase = 'aim'; s.phaseT = 0; }
+      if (s.phaseT >= 1.1) { s.phase = 'aim'; s.phaseT = 0; this.resetShotGauge(s); }
       return;
     }
 
-    var shot = s.plan[s.idx];
+    var shooter = s.who === 0 ? att : def;
+    var watcher = s.who === 0 ? def : att;
 
     if (s.phase === 'outro') {
       att.shootPose = s.result === 'win' ? 'celebrate' : 'hold';
@@ -753,15 +744,24 @@
       return;
     }
 
-    if (!shot) { s.phase = 'outro'; s.phaseT = 0; return; }
-    var shooter = shot.who === 0 ? att : def;
-    var watcher = shot.who === 0 ? def : att;
     shooter.shootPose = 'hold';
     watcher.shootPose = 'hold';
 
     if (s.phase === 'aim') {
+      // 玩家控制：指针在时机条上往返，绿区内按自己的拳脚键出手
       shooter.shootPose = 'aim';
-      if (s.phaseT >= .42) {
+      s.gauge += s.gdir * s.gspd * dt;
+      if (s.gauge >= 1) { s.gauge = 1; s.gdir = -1; }
+      else if (s.gauge <= 0) { s.gauge = 0; s.gdir = 1; }
+      var inp = inputs && inputs[shooter.player];
+      var fired = !!(inp && (inp.press.light || inp.press.heavy || inp.press.kick));
+      var expired = s.phaseT >= 3.2;
+      if (fired || expired) {
+        var acc = Math.abs(s.gauge - 0.5);
+        s.make = fired && acc <= 0.085;
+        s.perfect = fired && acc <= 0.032;
+        s.timeout = !fired;
+        s.shots++;
         s.phase = 'fly'; s.phaseT = 0;
         if (window.SFX && window.SFX.kick) window.SFX.kick();
       }
@@ -772,13 +772,13 @@
       shooter.shootPose = 'release';
       if (s.phaseT >= .52) {
         s.phase = 'settle'; s.phaseT = 0;
-        if (shot.make) {
-          s.score[shot.who]++;
-          s.result = shot.who === 0 ? 'win' : 'lose';
-          if (shot.who === 0) {
+        if (s.make) {
+          s.score[s.who]++;
+          s.result = s.who === 0 ? 'win' : 'lose';
+          if (s.who === 0) {
             // 沈吉帅先投进：对手大幅扣血
             var sp = att.def.super;
-            s.msg = '命中 · 压哨绝杀';
+            s.msg = s.perfect ? '完美命中 · 压哨绝杀' : '命中 · 压哨绝杀';
             this.hit(att, def, {
               name: sp.n, dmg: sp.p * 13, effects: sp.e || [],
               kb: 360, hitstun: .9, blockstun: .5, meter: 0,
@@ -788,7 +788,7 @@
             this.superFlash = .34;
           } else {
             // 对手先投进：沈吉帅大量回血
-            s.msg = '对手先命中 · 沈吉帅回血';
+            s.msg = '对手命中 · 沈吉帅回血';
             var before = att.hp;
             this.heal(att, att.maxHp * 0.36);
             this.pops.push({
@@ -800,7 +800,7 @@
           }
           s.msgT = 2.4;
         } else {
-          s.msg = '打铁'; s.msgT = 1.0;
+          s.msg = s.timeout ? '超时未出手 · 违例' : '打铁'; s.msgT = 1.0;
           this.shake = Math.max(this.shake, 6);
         }
       }
@@ -809,18 +809,31 @@
 
     if (s.phase === 'settle') {
       shooter.shootPose = 'release';
-      if (s.phaseT >= (shot.make ? .85 : .6)) {
+      if (s.phaseT >= (s.make ? .85 : .6)) {
         s.phaseT = 0;
-        s.idx++;
-        if (shot.make || s.idx >= s.plan.length) { s.phase = 'outro'; }
-        else { s.phase = 'aim'; }
+        if (s.make) { s.phase = 'outro'; return; }
+        if (s.shots >= 8) {
+          s.result = null;
+          s.msg = '双方打铁 · 超必杀落空'; s.msgT = 2.0;
+          s.phase = 'outro';
+          return;
+        }
+        s.who = 1 - s.who;
+        s.gspd = Math.min(1.9, 0.85 + s.shots * 0.1);
+        this.resetShotGauge(s);
+        s.phase = 'aim';
       }
     }
   };
 
-  Battle.prototype.updateSuper = function (dt) {
+  Battle.prototype.resetShotGauge = function (s) {
+    s.make = null; s.perfect = false; s.timeout = false;
+    s.gauge = 0.06; s.gdir = 1;
+  };
+
+  Battle.prototype.updateSuper = function (dt, inputs) {
     var s = this.superFx;
-    if (s.special === 'shootout') { this.updateShootout(dt); return; }
+    if (s.special === 'shootout') { this.updateShootout(dt, inputs); return; }
     // 慢动作：最后一击前 0.5s 到命中后 0.6s（用真实 dt 推进状态计时）
     if (!s.slowmo && s.t >= 2.0) { s.slowmo = true; this.superFlash = .25; }
     var slowScale = (s.slowmo && s.t < 3.0) ? 0.3 : 1;
