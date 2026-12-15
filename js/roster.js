@@ -487,9 +487,9 @@ window.ROSTER = [
       { n: '垫脚', c: 0, cd: 1, p: 1.3, e: ['slow', 'driveDrain'], d: '一脚踩住对手脚背，减速并削减 1 格驱动' },
       { n: '转身勾手', c: 1, cd: 2, p: 2.1, e: ['unguard'], d: '背身转身勾手，无视防御' },
       { n: '变向突破', c: 0, cd: 2, p: 0, e: ['atkUp', 'armor'], d: '体前变向过人，提升攻击并短暂霸体' },
-      { n: '大风车扣篮', c: 1, cd: 2, p: 2.4, range: 120, throwDist: 175, e: ['unguard', 'throw', 'stun'], d: '抓人直接大风车扣进地面，眩晕对手' }
+      { n: '向前肘击', c: 1, cd: 2, p: 2.4, k: 'elbow', e: ['unguard', 'stun'], d: '向前顶肘，把对手肘飞出去并眩晕' }
     ],
-    super: { n: '压哨绝杀', p: 3.3, e: ['pierce', 'stun'], d: '超必杀 · 压哨三分绝杀' }
+    super: { n: '压哨绝杀', p: 3.3, e: ['pierce', 'stun'], d: '超必杀 · 把对手拉进投篮场比投篮，我先命中则重创对手，对手先命中则我大量回血' }
   },
   {
     id: 'zouyuetian', name: '揍月田', en: 'ZOU YUETIAN', style: '蟾蜍格斗 · 蟾蜍', tag: '技巧', kanji: '蟾', hue: 118,

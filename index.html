@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=1.9.6">
+<link rel="stylesheet" href="style.css?v=1.9.7">
 </head>
 <body>
 <div id="app">
@@ -38,7 +38,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">45 名角色 · 每人 4~5 个专属技能 + 超必杀 · 豪轲栋/杰米/揍月田独有爆发形态 · 三局两胜</div>
-      <div class="version-line">V1.9.6 · 更新于 2026-12-14 20:58</div>
+      <div class="version-line">V1.9.7 · 更新于 2026-12-15 21:42</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -213,9 +213,27 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 31 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 32 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V1.9.7</b><span>2026-12-15 21:42</span><em>沈吉帅投篮场超必杀 · 向前肘击</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>超必杀 · 压哨绝杀（沈吉帅重做）</h4><ul>
+              <li>演出改为把双方一起拉进球馆投篮场：木地板、篮筐、记分牌、观众席灯带，双方各站一侧轮流投篮。</li>
+              <li>命中率：沈吉帅 80%，对手 42%，每轮沈吉帅先出手，先命中者决定结果。</li>
+              <li>沈吉帅先命中：对手受到 3.3×13 基础伤害（破防、无视格挡、击飞并眩晕），屏幕显示「命中 · 压哨绝杀」。</li>
+              <li>对手先命中：沈吉帅回复 36% 最大体力（约 38 点），屏幕显示「对手先命中 · 沈吉帅回血」。</li>
+              <li>投篮过程有完整运球持球、举球瞄准、出手随球、进球落网 / 打铁弹出，以及篮球飞行弧线与拖尾。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>技能 · 第 5 技能替换</h4><ul>
+              <li>「大风车扣篮」替换为「向前肘击」：向前顶肘，命中把对手肘飞约 260 像素并眩晕。</li>
+              <li>伤害 2.4×12.5，无视格挡；不再使用过肩摔抛投判定。</li>
+              <li>新增专属肘击动作：压低重心整体前压、肘尖顶出、前脚踏出、后脚蹬地。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V1.9.6</b><span>2026-12-14 20:58</span><em>禁用规则重做 · 不限数量</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>系统 · 禁用角色</h4><ul>
@@ -678,10 +696,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=1.9.6"></script>
-<script src="js/sfx.js?v=1.9.6"></script>
-<script src="js/fight.js?v=1.9.6"></script>
-<script src="js/render.js?v=1.9.6"></script>
-<script src="js/game.js?v=1.9.6"></script>
+<script src="js/roster.js?v=1.9.7"></script>
+<script src="js/sfx.js?v=1.9.7"></script>
+<script src="js/fight.js?v=1.9.7"></script>
+<script src="js/render.js?v=1.9.7"></script>
+<script src="js/game.js?v=1.9.7"></script>
 </body>
 </html>

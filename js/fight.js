@@ -581,6 +581,12 @@
       m.dmg = sk.p * 13; m.range = sk.range || 80; m.y = -156; m.h = 100;
       m.kb = 240; m.hitstun = .6; m.unblockable = true; m.anim = 'grab';
       m.throwDist = sk.throwDist || 145;
+    } else if (kind === 'elbow') {
+      // 前冲肘击：向前顶肘把对手肘飞出去，命中眩晕
+      m.startup = .14; m.active = .1; m.recovery = .4; m.total = .64;
+      m.dmg = sk.p * 12.5; m.range = 122; m.y = -158; m.h = 100;
+      m.kb = 620; m.hitstun = .72; m.launch = -480; m.unblockable = true;
+      m.anim = 'elbow'; m.elbowFly = true;
     } else if (kind === 'uppercut') {
       m.startup = .09; m.active = .13; m.recovery = .38; m.total = .6;
       m.dmg = sk.p * 12.5; m.range = 84; m.y = -196; m.h = 130;
@@ -654,6 +660,7 @@
 
   Battle.prototype.startSuper = function (f) {
     if (f.meter < MAX_METER) return;
+    if (f.def.id === 'shenjishuai') { this.startShootout(f); return; }
     f.meter = 0;
     f.move = null;
     f.state = 'super';
@@ -668,8 +675,152 @@
     if (window.SFX) window.SFX.super();
   };
 
+  /* ---------------- 沈吉帅专属超必杀：投篮场对决 ---------------- */
+  Battle.prototype.startShootout = function (att) {
+    if (att.meter < MAX_METER) return;
+    var def = this.f[1 - att.player];
+    att.meter = 0;
+    att.move = null;
+    att.state = 'super';
+    att.walkV = 0;
+    att.invuln = 9.5;
+    att.parry = 0;
+    att.crouch = false;
+    att.y = GROUND;
+    att.airborne = false;
+    // 把双方拉进投篮场：站在同侧，一起向球场另一端的篮筐投篮
+    att.x = 430; def.x = 620;
+    att.facing = 1; def.facing = 1;
+    def.y = GROUND; def.vx = 0; def.vy = 0; def.airborne = false;
+    def.state = 'idle';
+    att.shootPose = 'hold';
+    def.shootPose = 'hold';
+
+    // 投篮命中率：沈吉帅 80%，对手 42%；双方轮流出手，先命中者决定结果
+    var plan = [];
+    var decided = false;
+    for (var r = 0; r < 3 && !decided; r++) {
+      var mine = Math.random() < 0.8;
+      plan.push({ who: 0, make: mine });
+      if (mine) { decided = true; break; }
+      var foe = Math.random() < 0.42;
+      plan.push({ who: 1, make: foe });
+      if (foe) decided = true;
+    }
+    if (!decided) plan.push({ who: 0, make: true });
+
+    this.superFx = {
+      owner: att.player, special: 'shootout', t: 0, dur: 12,
+      phase: 'intro', phaseT: 0, idx: 0, plan: plan,
+      result: null, score: [0, 0], msg: '', msgT: 0
+    };
+    this.superFlash = .3;
+    this.shake = 14;
+    if (window.SFX) window.SFX.super();
+  };
+
+  Battle.prototype.updateShootout = function (dt) {
+    var s = this.superFx;
+    var att = this.f[s.owner];
+    var def = this.f[1 - s.owner];
+    s.t += dt;
+    s.phaseT += dt;
+    s.msgT = Math.max(0, s.msgT - dt);
+    att.state = 'super';
+
+    // 安全兜底：异常情况下强制收尾
+    if (s.t >= 12 && s.phase !== 'outro') { s.phase = 'outro'; s.phaseT = 0; }
+
+    if (s.phase === 'intro') {
+      att.shootPose = 'hold'; def.shootPose = 'hold';
+      if (s.phaseT >= 1.1) { s.phase = 'aim'; s.phaseT = 0; }
+      return;
+    }
+
+    var shot = s.plan[s.idx];
+
+    if (s.phase === 'outro') {
+      att.shootPose = s.result === 'win' ? 'celebrate' : 'hold';
+      def.shootPose = s.result === 'lose' ? 'celebrate' : 'hold';
+      if (s.phaseT >= 1.8) {
+        this.superFx = null;
+        att.shootPose = null; def.shootPose = null;
+        att.state = 'idle';
+        att.invuln = Math.min(att.invuln, .2);
+        att.y = GROUND; att.airborne = false;
+        def.y = GROUND; def.airborne = false;
+      }
+      return;
+    }
+
+    if (!shot) { s.phase = 'outro'; s.phaseT = 0; return; }
+    var shooter = shot.who === 0 ? att : def;
+    var watcher = shot.who === 0 ? def : att;
+    shooter.shootPose = 'hold';
+    watcher.shootPose = 'hold';
+
+    if (s.phase === 'aim') {
+      shooter.shootPose = 'aim';
+      if (s.phaseT >= .42) {
+        s.phase = 'fly'; s.phaseT = 0;
+        if (window.SFX && window.SFX.kick) window.SFX.kick();
+      }
+      return;
+    }
+
+    if (s.phase === 'fly') {
+      shooter.shootPose = 'release';
+      if (s.phaseT >= .52) {
+        s.phase = 'settle'; s.phaseT = 0;
+        if (shot.make) {
+          s.score[shot.who]++;
+          s.result = shot.who === 0 ? 'win' : 'lose';
+          if (shot.who === 0) {
+            // 沈吉帅先投进：对手大幅扣血
+            var sp = att.def.super;
+            s.msg = '命中 · 压哨绝杀';
+            this.hit(att, def, {
+              name: sp.n, dmg: sp.p * 13, effects: sp.e || [],
+              kb: 360, hitstun: .9, blockstun: .5, meter: 0,
+              pierce: true, unblockable: true, super: true, launch: -560
+            });
+            this.shake = 28;
+            this.superFlash = .34;
+          } else {
+            // 对手先投进：沈吉帅大量回血
+            s.msg = '对手先命中 · 沈吉帅回血';
+            var before = att.hp;
+            this.heal(att, att.maxHp * 0.36);
+            this.pops.push({
+              x: att.x, y: GROUND - 210, vy: -48, life: 1.5, max: 1.5,
+              text: '回血 +' + Math.round(att.hp - before), color: '#7dffb0', size: 22
+            });
+            this.shake = 12;
+            this.superFlash = .2;
+          }
+          s.msgT = 2.4;
+        } else {
+          s.msg = '打铁'; s.msgT = 1.0;
+          this.shake = Math.max(this.shake, 6);
+        }
+      }
+      return;
+    }
+
+    if (s.phase === 'settle') {
+      shooter.shootPose = 'release';
+      if (s.phaseT >= (shot.make ? .85 : .6)) {
+        s.phaseT = 0;
+        s.idx++;
+        if (shot.make || s.idx >= s.plan.length) { s.phase = 'outro'; }
+        else { s.phase = 'aim'; }
+      }
+    }
+  };
+
   Battle.prototype.updateSuper = function (dt) {
     var s = this.superFx;
+    if (s.special === 'shootout') { this.updateShootout(dt); return; }
     // 慢动作：最后一击前 0.5s 到命中后 0.6s（用真实 dt 推进状态计时）
     if (!s.slowmo && s.t >= 2.0) { s.slowmo = true; this.superFlash = .25; }
     var slowScale = (s.slowmo && s.t < 3.0) ? 0.3 : 1;

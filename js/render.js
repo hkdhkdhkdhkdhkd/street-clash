@@ -390,6 +390,40 @@
         p.backArm = { elbow: { x: -20, y: -80 }, hand: { x: -34, y: -64 } };
       }
     }
+    // 投篮场：持球 / 举球瞄准 / 出手 / 庆祝
+    if (f.shootPose) {
+      if (f.shootPose === 'hold') {
+        p.crouch = true; p.crouchY = 6;
+        p.hip.y = -60; p.shoulder.y = -108; p.head.y = -132;
+        p.frontArm = { elbow: { x: 20, y: -92 }, hand: { x: 30, y: -102 } };
+        p.backArm = { elbow: { x: 2, y: -90 }, hand: { x: 12, y: -104 } };
+        p.frontLeg.knee = { x: 18, y: -34 }; p.frontLeg.foot = { x: 22, y: 0 };
+        p.backLeg.knee = { x: -18, y: -34 }; p.backLeg.foot = { x: -24, y: 0 };
+      } else if (f.shootPose === 'aim') {
+        p.crouch = true; p.crouchY = 12;
+        p.hip.y = -54; p.shoulder.y = -102; p.head.y = -126;
+        p.frontArm = { elbow: { x: 18, y: -128 }, hand: { x: 24, y: -158 } };
+        p.backArm = { elbow: { x: 0, y: -126 }, hand: { x: 6, y: -160 } };
+        p.frontLeg.knee = { x: 20, y: -32 }; p.frontLeg.foot = { x: 24, y: 0 };
+        p.backLeg.knee = { x: -18, y: -32 }; p.backLeg.foot = { x: -24, y: 0 };
+      } else if (f.shootPose === 'release') {
+        p.crouch = false;
+        p.hip.y = -68; p.shoulder.y = -116; p.head.y = -140;
+        p.frontArm = { elbow: { x: 22, y: -138 }, hand: { x: 30, y: -182 } };
+        p.backArm = { elbow: { x: 2, y: -134 }, hand: { x: 6, y: -176 } };
+        p.lean = 0.05;
+        p.frontLeg.knee = { x: 16, y: -36 }; p.frontLeg.foot = { x: 20, y: 0 };
+        p.backLeg.knee = { x: -16, y: -36 }; p.backLeg.foot = { x: -22, y: 0 };
+        p.head.y -= 3;
+      } else if (f.shootPose === 'celebrate') {
+        p.crouch = false;
+        p.hip.y = -66 + Math.sin(f.animT * 6) * 3;
+        p.shoulder.y = -114; p.head.y = -138;
+        p.frontArm = { elbow: { x: 24, y: -150 }, hand: { x: 26, y: -196 } };
+        p.backArm = { elbow: { x: -22, y: -148 }, hand: { x: -24, y: -192 } };
+        p.lean = -0.08;
+      }
+    }
     if (f.state === 'attack' && f.move) {
       var m = f.move;
       var ext = moveExt(m);
@@ -437,6 +471,18 @@
         p.lean = 0.14 * ext;
         p.hip.y -= 3 * ext;
         p.head.x = 2 + 5 * ext;
+      } else if (nm === '向前肘击') {
+        // 前冲肘击：压低重心整体前压，肘尖向前顶出再随惯性送肩
+        p.frontArm = { elbow: { x: 26 + 54 * ext, y: -112 - 4 * ext }, hand: { x: 10 + 16 * ext, y: -98 } };
+        p.backArm = { elbow: { x: -12, y: -100 }, hand: { x: 6, y: -122 } };
+        p.lean = 0.2 * ext;
+        p.hip.y -= 4 * ext;
+        p.hip.x -= 6 * ext;
+        p.frontLeg.knee = { x: 20 + 8 * ext, y: -34 };
+        p.frontLeg.foot = { x: 22 + 20 * ext, y: 0 };
+        p.backLeg.knee = { x: -18 - 4 * ext, y: -32 };
+        p.backLeg.foot = { x: -26 - 10 * ext, y: 0 };
+        p.head.x = 2 + 8 * ext;
       } else if (nm === '长舌抽击') {
         // 长舌抽击：头前探，手臂当作舌头甩出
         p.head.x = 2 + 9 * ext;
@@ -452,14 +498,6 @@
         p.frontArm = { elbow: { x: 22 + 14 * ext, y: -108 }, hand: { x: 44 + 30 * ext, y: -104 - 6 * ext } };
         p.backArm = { elbow: { x: -20 - 10 * ext, y: -106 }, hand: { x: -34 - 26 * ext, y: -96 } };
         p.hip.y -= 4 * ext;
-      } else if (nm === '大风车扣篮') {
-        // 大风车扣篮：抓起对手举过头顶，身体后仰蓄力
-        var up = ext;
-        p.frontArm = { elbow: { x: 18, y: -134 - 26 * up }, hand: { x: 12 + 6 * up, y: -170 - 52 * up } };
-        p.backArm = { elbow: { x: -16, y: -134 - 22 * up }, hand: { x: -8, y: -168 - 46 * up } };
-        p.lean = -0.15 * up;
-        p.hip.y -= 7 * up;
-        p.frontLeg.knee = { x: 16, y: -36 - 6 * up }; p.frontLeg.foot = { x: 22, y: 0 };
       } else if (anim === 'punch' || anim === 'heavy' || anim === 'impact' || anim === 'grab') {
         p.frontArm.elbow = { x: 18 + 24 * ext, y: -104 };
         p.frontArm.hand = { x: 26 + 58 * ext, y: -108 - (anim === 'impact' ? 6 : 0) };
@@ -1145,6 +1183,223 @@
   }
 
   /* ============================================================
+     沈吉帅专属超必杀 · 投篮场对决
+     ============================================================ */
+  function drawShootout(ctx, battle, s) {
+    var att = battle.f[s.owner];
+    var def = battle.f[1 - s.owner];
+    var intro = Math.min(1, s.t / 0.6);
+    var shot = s.plan[s.idx] || null;
+    var shooter = shot ? (shot.who === 0 ? att : def) : att;
+    var rimX = 1042, rimY = 300;
+
+    // 球馆背景
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#05070e');
+    bg.addColorStop(0.45, '#0c1526');
+    bg.addColorStop(1, '#04060a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 顶灯
+    for (var li = 0; li < 5; li++) {
+      var lx = 150 + li * 250;
+      var lg = ctx.createRadialGradient(lx, -40, 10, lx, 260, 300);
+      lg.addColorStop(0, 'rgba(190,220,255,.22)');
+      lg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(lx - 300, 0, 600, 520);
+    }
+
+    // 观众席
+    ctx.fillStyle = '#080c16';
+    ctx.fillRect(0, 120, W, 340);
+    for (var row = 0; row < 7; row++) {
+      var ry = 150 + row * 46;
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.022 + row * 0.006) + ')';
+      ctx.fillRect(0, ry, W, 22);
+      for (var dot = 0; dot < 26; dot++) {
+        var dx = 20 + dot * 48 + ((row % 2) ? 18 : 0);
+        ctx.fillStyle = 'rgba(180,200,255,' + (0.05 + Math.random() * 0.07) + ')';
+        ctx.fillRect(dx, ry + 6 + Math.random() * 6, 5, 5);
+      }
+    }
+
+    // 木地板
+    var floor = ctx.createLinearGradient(0, 470, 0, H);
+    floor.addColorStop(0, '#9a6631');
+    floor.addColorStop(0.55, '#b57a3c');
+    floor.addColorStop(1, '#6b4320');
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, 470, W, H - 470);
+    // 地板拼条
+    for (var pl = 0; pl < 16; pl++) {
+      ctx.fillStyle = 'rgba(0,0,0,' + (pl % 2 ? 0.05 : 0.02) + ')';
+      ctx.fillRect(0, 474 + pl * 16, W, 8);
+    }
+
+    // 球场线
+    ctx.save();
+    ctx.globalAlpha = 0.55 * intro;
+    ctx.strokeStyle = 'rgba(255,240,220,.85)';
+    ctx.lineWidth = 4;
+    // 底线
+    ctx.beginPath(); ctx.moveTo(60, 700); ctx.lineTo(1220, 700); ctx.stroke();
+    // 三分弧（地面透视：压扁的椭圆弧）
+    ctx.beginPath();
+    ctx.ellipse(rimX - 10, 684, 470, 84, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    // 罚球圈
+    ctx.beginPath(); ctx.arc(760, 640, 96, Math.PI, Math.PI * 2); ctx.stroke();
+    // 禁区
+    ctx.strokeRect(880, 560, 210, 150);
+    ctx.restore();
+
+    // 篮架
+    ctx.fillStyle = '#1b2334';
+    ctx.fillRect(1160, 300, 18, 300);
+    ctx.fillRect(1080, 300, 90, 14);
+    ctx.fillStyle = 'rgba(230,240,255,.16)';
+    ctx.fillRect(1122, 170, 86, 118);
+    ctx.strokeStyle = 'rgba(255,255,255,.5)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1122, 170, 86, 118);
+    ctx.strokeStyle = '#ff7a3d';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(rimX - 44, rimY);
+    ctx.lineTo(rimX + 34, rimY);
+    ctx.stroke();
+    // 网
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = 1.4;
+    for (var ni = 0; ni <= 6; ni++) {
+      var nx0 = rimX - 44 + ni * 13;
+      var nx1 = rimX - 26 + ni * 10;
+      ctx.beginPath();
+      ctx.moveTo(nx0, rimY);
+      ctx.lineTo(nx1, rimY + 58);
+      ctx.stroke();
+    }
+    for (var nb = 1; nb <= 3; nb++) {
+      ctx.beginPath();
+      ctx.moveTo(rimX - 44 + nb * 1.4, rimY + nb * 19);
+      ctx.lineTo(rimX + 34 - nb * 1.4, rimY + nb * 19);
+      ctx.stroke();
+    }
+
+    // 记分牌
+    ctx.save();
+    ctx.translate(W / 2, 46);
+    ctx.fillStyle = 'rgba(6,10,18,.82)';
+    rr(ctx, -250, -32, 500, 74, 12);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(120,160,255,.35)';
+    ctx.lineWidth = 2;
+    rr(ctx, -250, -32, 500, 74, 12);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#9fb4d8';
+    ctx.font = '600 12px/1 system-ui, -apple-system, sans-serif';
+    ctx.fillText('SHOOTOUT · 投篮对决', 0, -12);
+    ctx.font = '800 26px/1 system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#eef4ff';
+    ctx.fillText(att.def.name + '  ' + s.score[0] + ' : ' + s.score[1] + '  ' + def.def.name, 0, 24);
+    ctx.textAlign = 'left';
+    ctx.restore();
+
+    // 双方球员
+    drawFighter(ctx, att, battle);
+    drawFighter(ctx, def, battle);
+
+    // 篮球
+    var bx, by, br = 14;
+    if (s.phase === 'fly' && shot) {
+      var p = Math.min(1, s.phaseT / .52);
+      var sx = shooter.x + 30, sy = GROUND - 176;
+      var ex = shot.make ? rimX - 6 : rimX - 64;
+      var ey = shot.make ? rimY - 4 : rimY + 16;
+      bx = sx + (ex - sx) * p;
+      by = sy + (ey - sy) * p - 190 * Math.sin(Math.PI * p);
+    } else if (s.phase === 'settle' && shot) {
+      var q = Math.min(1, s.phaseT / .5);
+      if (shot.make) {
+        bx = rimX - 6; by = rimY + 6 + q * 120;
+      } else {
+        bx = rimX - 64 - q * 170; by = rimY + 16 - Math.sin(Math.PI * q) * 80 + q * 110;
+      }
+    } else if (s.phase === 'outro') {
+      bx = shooter.x + 30; by = GROUND - 120;
+    } else {
+      bx = shooter.x + 30;
+      by = GROUND - (s.phase === 'aim' ? 172 : 108);
+    }
+    ctx.save();
+    ctx.translate(bx, by);
+    var ballG = ctx.createRadialGradient(-5, -5, 2, 0, 0, br);
+    ballG.addColorStop(0, '#ffb066');
+    ballG.addColorStop(1, '#d1601c');
+    ctx.fillStyle = ballG;
+    ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,18,6,.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-br, 0); ctx.lineTo(br, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -br); ctx.lineTo(0, br); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-br * 1.5, 0, br * 1.9, -0.9, 0.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(br * 1.5, 0, br * 1.9, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+    ctx.restore();
+
+    // 飞行拖尾
+    if (s.phase === 'fly' && shot) {
+      var tsx = shooter.x + 30, tsy = GROUND - 176;
+      var tex = shot.make ? rimX - 6 : rimX - 64;
+      var tey = shot.make ? rimY - 4 : rimY + 16;
+      for (var tr = 1; tr <= 5; tr++) {
+        var tp = Math.max(0, p - tr * 0.07);
+        var tx = tsx + (tex - tsx) * tp;
+        var ty = tsy + (tey - tsy) * tp - 190 * Math.sin(Math.PI * tp);
+        ctx.globalAlpha = 0.28 - tr * 0.045;
+        ctx.fillStyle = '#ffb066';
+        ctx.beginPath(); ctx.arc(tx, ty, br - tr * 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 命中 / 打铁提示
+    if (s.msgT > 0 && s.msg) {
+      var a = Math.min(1, s.msgT / .4);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.textAlign = 'center';
+      ctx.font = '900 40px/1 system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = s.result === 'lose' ? '#7dffb0' : (s.result === 'win' ? '#ffe14d' : '#ff9a9a');
+      ctx.shadowColor = 'rgba(0,0,0,.7)';
+      ctx.shadowBlur = 12;
+      ctx.fillText(s.msg, W / 2, 168);
+      ctx.restore();
+    }
+
+    // 收尾字幕
+    if (s.phase === 'outro' && s.result) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, s.phaseT / .5);
+      ctx.textAlign = 'center';
+      ctx.font = '900 46px/1 system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = s.result === 'win' ? '#ffe14d' : '#7dffb0';
+      ctx.fillText(s.result === 'win' ? '压 哨 绝 杀' : '回 血 恢 复', W / 2, 300);
+      ctx.restore();
+    }
+
+    if (battle.superFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.85, battle.superFlash);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  /* ============================================================
      超必杀 · 街霸6风格 3D 运镜演出
      阶段：
        0.00 - 0.50  闪黑开场 + 攻击者半身特写推近
@@ -1546,7 +1801,8 @@
     }
 
     if (s) {
-      drawSuper3D(ctx, battle, s);
+      if (s.special === 'shootout') drawShootout(ctx, battle, s);
+      else drawSuper3D(ctx, battle, s);
       return;
     }
 
