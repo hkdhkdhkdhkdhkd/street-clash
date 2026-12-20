@@ -1982,7 +1982,7 @@
     var dx = (opp.x - own.x) * 0.9;
     var dz = (opp.z || 0) - (own.z || 0);
     var base = Math.atan2(dx, dz);
-    var target = base - 0.30;
+    var target = base;
     if (v3dYaw[side] === null) v3dYaw[side] = target;
     else {
       var diff = target - v3dYaw[side];
@@ -2180,28 +2180,256 @@
     ctx.restore();
   }
 
-  function drawFighterV(ctx, f, battle, cam, vp) {
+  function drawFighterV(ctx, f, battle, cam, vp, own) {
     var pr = projectV((f.x - 640) * 0.9, f.y - GROUND, f.z || 0, cam, vp);
     if (pr.depth < 90) return pr;
-    ctx.save();
-    ctx.translate(pr.x, pr.y);
-    ctx.transform(1, 0, Math.sin(cam.yaw) * 0.16, 1, 0, 0);
-    ctx.scale(pr.s, pr.s);
-    ctx.translate(-f.x, -f.y);
-    drawFighter(ctx, f, battle);
-    ctx.restore();
+    drawTpsFighter(ctx, f, battle, pr, f === own);
     return pr;
   }
 
-  function drawAttackFxV(ctx, f, battle, cam, vp) {
-    var pr = projectV((f.x - 640) * 0.9, f.y - GROUND, f.z || 0, cam, vp);
-    if (pr.depth < 90) return;
+  // 3D 第三人称：己方画背身，对手画正面；出拳/踢腿朝镜头前方（准星方向）
+  function drawTpsFighter(ctx, f, battle, pr, isOwn) {
+    var hue = f.def.hue;
+    var king = f.def.id === 'haokedong';
+    var jamie = f.def.id === 'jamie';
+    var ninja = NINJA_LOOK[f.def.id] || null;
+    var burst = f.burstT > 0;
+    var suit = king ? '#f2c53d' : 'hsl(' + hue + ',55%,42%)';
+    var suitDark = king ? '#6b3fa8' : 'hsl(' + hue + ',45%,28%)';
+    var skin = king ? '#f6d3b2' : '#e6b489';
+    if (king && burst) { suit = '#fff6d2'; suitDark = '#e0a92a'; }
+    if (jamie && burst) { suit = '#2fd6a8'; suitDark = '#0d6353'; }
+    if (f.def.id === 'zouyuetian' && burst) { suit = '#4ecf6a'; suitDark = '#1d6b3a'; skin = '#c8eea0'; }
+    var hair = ninja ? ninja.hair : '#17131c';
+    var band = ninja ? ninja.band : 'hsl(' + hue + ',40%,40%)';
+
+    var t = f.animT || 0;
+    var crouch = f.crouch || f.state === 'crouch';
+    var cy = crouch ? 36 : 0;
+    var walk = f.state === 'walk' ? Math.sin(f.walkT * 12) : 0;
+    var bob = Math.sin(t * 3.4) * 2;
+    var hipY = -66 + cy + bob;
+    var shY = -112 + cy + bob * 1.2;
+    var headY = -136 + cy + bob;
+    var airborne = f.airborne || f.state === 'jump';
+    var liftL = 0, liftR = 0;
+    if (f.state === 'walk') { liftL = Math.max(0, walk) * 6; liftR = Math.max(0, -walk) * 6; }
+    var ext = 0, anim = '';
+    if (f.state === 'attack' && f.move) { ext = moveExt(f.move); anim = f.move.anim || 'punch'; }
+    var fade = Math.sin(Math.min(1, Math.max(0, ext)) * Math.PI);
+
     ctx.save();
-    ctx.translate(pr.x, pr.y);
-    ctx.transform(1, 0, Math.sin(cam.yaw) * 0.16, 1, 0, 0);
+    // 己方整体偏到画面左下，让出中心准星与对手
+    ctx.translate(pr.x + (isOwn ? -96 : 0), pr.y + (isOwn ? 12 : 0));
     ctx.scale(pr.s, pr.s);
-    ctx.translate(-f.x, -f.y);
-    drawAttackFx(ctx, f, battle);
+
+    // 地面影子
+    ctx.fillStyle = 'rgba(0,0,0,.34)';
+    ctx.beginPath(); ctx.ellipse(0, 2, 32, 9, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 气场 / 金身 / 爆发
+    if (f.meter >= 100 || f.state === 'super') {
+      var aura = ctx.createRadialGradient(0, -88, 10, 0, -88, 86);
+      aura.addColorStop(0, 'hsla(' + hue + ',100%,65%,0)');
+      aura.addColorStop(0.6, 'hsla(' + hue + ',100%,65%,.26)');
+      aura.addColorStop(1, 'hsla(' + hue + ',100%,65%,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.ellipse(0, -86, 66, 104, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    if (f.golden > 0) {
+      var ga = 0.32 + Math.sin(battle.t * 12) * 0.1;
+      ctx.strokeStyle = 'rgba(255,220,120,' + (ga + 0.25) + ')';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, -82, 42, 86, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (burst) {
+      ctx.strokeStyle = jamie ? 'rgba(70,240,190,.55)' : 'rgba(255,232,150,.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, shY + 6, 34, 12, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    ctx.save();
+    if (f.state === 'hit') { ctx.translate(-3, 3); ctx.rotate(-0.06); }
+    if (f.state === 'ko') ctx.translate(0, 26);
+
+    // 双腿
+    var lk = { x: -13, y: -34 }, lf = { x: -16, y: -liftL };
+    var rk = { x: 13, y: -34 }, rf = { x: 16, y: -liftR };
+    if (airborne) {
+      lk = { x: -16, y: -54 }; lf = { x: -13, y: -46 };
+      rk = { x: 16, y: -58 }; rf = { x: 13, y: -48 };
+    }
+    if (crouch) {
+      lk = { x: -20, y: -26 }; lf = { x: -23, y: 0 };
+      rk = { x: 20, y: -26 }; rf = { x: 23, y: 0 };
+    }
+    limb(ctx, -9, hipY, lk.x, lk.y, 14, suitDark);
+    limb(ctx, lk.x, lk.y, lf.x, lf.y, 12, suitDark);
+    ctx.fillStyle = '#1b1b24';
+    ctx.beginPath(); ctx.ellipse(lf.x, lf.y - 3, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+    limb(ctx, 9, hipY, rk.x, rk.y, 14, suit);
+    limb(ctx, rk.x, rk.y, rf.x, rf.y, 12, suit);
+    ctx.fillStyle = '#24242e';
+    ctx.beginPath(); ctx.ellipse(rf.x, rf.y - 3, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 躯干
+    ctx.fillStyle = suit;
+    rr(ctx, -20, shY, 40, hipY - shY + 12, 12);
+    ctx.fill();
+    // 背部/胸前中缝
+    ctx.strokeStyle = isOwn ? 'rgba(0,0,0,.32)' : 'rgba(255,255,255,.10)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, shY + 6); ctx.lineTo(0, hipY + 4); ctx.stroke();
+    // 肩线
+    ctx.strokeStyle = 'rgba(0,0,0,.20)';
+    ctx.beginPath(); ctx.moveTo(-17, shY + 8); ctx.lineTo(17, shY + 8); ctx.stroke();
+    // 腰带
+    ctx.fillStyle = '#111117';
+    ctx.fillRect(-21, hipY - 5, 42, 9);
+    ctx.fillStyle = 'hsl(' + hue + ',55%,52%)';
+    ctx.fillRect(-21, hipY - 2, 42, 2);
+    // 背部纹样
+    ctx.fillStyle = 'rgba(255,255,255,.14)';
+    ctx.font = '900 18px "PingFang SC", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(f.def.kanji || '', 0, shY + 40);
+
+    // 手臂
+    var aw = f.state === 'walk' ? walk * 10 : Math.sin(t * 3.4) * 2;
+    var attackArm = false;
+    if (ext > 0.02 && ext < 1) {
+      if (anim === 'kick' || anim === 'multi') {
+        // 踢腿：腿朝准星方向抬起
+        limb(ctx, 9, hipY, 16, hipY - 16, 15, suit);
+        limb(ctx, 16, hipY - 16, 8, hipY - 40 - 12 * fade, 13, suit);
+        ctx.fillStyle = '#24242e';
+        ctx.beginPath(); ctx.ellipse(8, hipY - 46 - 12 * fade, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
+        attackArm = true;
+      } else if (anim === 'uppercut') {
+        limb(ctx, 12, shY + 7, 14, shY - 8, 11, suitDark);
+        limb(ctx, 14, shY - 8, 6, shY - 40, 10, skin);
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.arc(6, shY - 44, 8, 0, Math.PI * 2); ctx.fill();
+        attackArm = true;
+      } else if (isOwn) {
+        // 己方：拳头朝准星方向探出（画面右前方）
+        limb(ctx, 12, shY + 7, 20, shY + 2, 11, suitDark);
+        limb(ctx, 20, shY + 2, 24 + 14 * fade, shY - 10 - 6 * fade, 10, skin);
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.arc(24 + 14 * fade, shY - 12 - 6 * fade, 8 + 3 * fade, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.18 * fade) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(18, shY - 4, 20 + 14 * fade, -1.2, 0.7); ctx.stroke();
+        attackArm = true;
+      } else {
+        // 对手：拳头朝镜头打来，拳头放大
+        limb(ctx, 12, shY + 7, 9, shY + 20, 11, suitDark);
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.arc(9, shY + 27, 8 + 6 * fade, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.22 * fade) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(9, shY + 27, 14 + 10 * fade, 0, Math.PI * 2); ctx.stroke();
+        attackArm = true;
+      }
+    }
+    if (!attackArm || anim === 'kick' || anim === 'multi') {
+      limb(ctx, -13, shY + 7, -22, hipY - 18 + aw, 10, suitDark);
+      limb(ctx, -22, hipY - 18 + aw, -20, hipY - 2 + aw, 9, skin);
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.arc(-20, hipY - 2 + aw, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    if (f.state === 'attack' || f.state === 'block' || f.state === 'parry') {
+      // 另一只手护在胸前/前方
+      limb(ctx, 13, shY + 7, 18, hipY - 20 - aw, 10, suitDark);
+      limb(ctx, 18, hipY - 20 - aw, 12, hipY - 6 - aw, 9, skin);
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.arc(12, hipY - 6 - aw, 6, 0, Math.PI * 2); ctx.fill();
+    } else {
+      limb(ctx, 13, shY + 7, 22, hipY - 18 - aw, 10, suitDark);
+      limb(ctx, 22, hipY - 18 - aw, 20, hipY - 2 - aw, 9, skin);
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.arc(20, hipY - 2 - aw, 6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 头颈
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(0, shY + 2); ctx.lineTo(0, headY + 12); ctx.stroke();
+    if (isOwn) {
+      // 背身：只看到头发与头带
+      ctx.fillStyle = hair;
+      ctx.beginPath(); ctx.arc(0, headY, 17.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.06)';
+      ctx.beginPath(); ctx.arc(0, headY - 5, 12, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();
+      ctx.strokeStyle = band;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-17, headY - 3); ctx.lineTo(17, headY - 3); ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-14, headY - 2);
+      ctx.quadraticCurveTo(-27, headY + 4 + Math.sin(battle.t * 7) * 4, -34, headY + 16);
+      ctx.stroke();
+      if (king) {
+        ctx.fillStyle = '#f2c53d';
+        ctx.beginPath(); ctx.arc(0, headY - 12, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      // 正面：头发、眼睛、嘴
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.arc(0, headY, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hair;
+      ctx.beginPath(); ctx.arc(0, headY - 4, 17, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+      ctx.strokeStyle = band;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-17, headY - 3); ctx.lineTo(17, headY - 3); ctx.stroke();
+      ctx.fillStyle = ninja && ninja.eye ? ninja.eye : '#0d0d12';
+      ctx.fillRect(-8, headY - 2, 4, 3);
+      ctx.fillRect(4, headY - 2, 4, 3);
+      ctx.strokeStyle = 'rgba(60,30,20,.6)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-4, headY + 8); ctx.lineTo(4, headY + 8); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawAttackFxV(ctx, f, battle, cam, vp, own) {
+    if (f.state !== 'attack' || !f.move) return;
+    var ext = moveExt(f.move);
+    if (ext <= 0.03 || ext >= 1) return;
+    var fade = Math.sin(Math.min(1, ext) * Math.PI);
+    var opp = battle.f[1 - f.player];
+    var dx = opp.x - f.x, dz = (opp.z || 0) - (f.z || 0);
+    var len = Math.sqrt(dx * dx + dz * dz) || 1;
+    var ux = dx / len, uz = dz / len;
+    var anim = f.move.anim || 'punch';
+    var high = (anim === 'kick' || anim === 'multi') ? -64 : -112;
+    var reach = (f.move.range || 80) * 0.75;
+    var a = projectV((f.x - 640) * 0.9, f.y - GROUND + high, f.z || 0, cam, vp);
+    var b = projectV((f.x + ux * reach - 640) * 0.9, f.y - GROUND + high, (f.z || 0) + uz * reach, cam, vp);
+    if (a.depth < 90 || b.depth < 90) return;
+    if (f === own) { a.x -= 96; a.y += 12; }
+    var theta = Math.atan2(b.y - a.y, b.x - a.x);
+    var r = Math.max(8, 26 * b.s) * (0.6 + 0.45 * fade);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.6, 'rgba(255,245,210,' + (0.28 * fade) + ')');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = Math.max(3, 16 * b.s);
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    var g2 = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r);
+    g2.addColorStop(0, 'rgba(255,255,255,' + (0.55 * fade) + ')');
+    g2.addColorStop(0.5, 'rgba(255,230,160,' + (0.28 * fade) + ')');
+    g2.addColorStop(1, 'rgba(255,200,80,0)');
+    ctx.fillStyle = g2;
+    ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,240,180,' + (0.55 * fade) + ')';
+    ctx.lineWidth = Math.max(2, 4 * b.s);
+    ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.85, theta - Math.PI * 0.65, theta + Math.PI * 0.65); ctx.stroke();
     ctx.restore();
   }
 
@@ -2266,8 +2494,8 @@
       var pb = projectV((b.x - 640) * 0.9, b.y - GROUND, b.z || 0, cam, vp);
       return pb.depth - pa.depth;
     });
-    for (var i = 0; i < order.length; i++) drawFighterV(ctx, order[i], battle, cam, vp);
-    for (var j = 0; j < order.length; j++) drawAttackFxV(ctx, order[j], battle, cam, vp);
+    for (var i = 0; i < order.length; i++) drawFighterV(ctx, order[i], battle, cam, vp, own);
+    for (var j = 0; j < order.length; j++) drawAttackFxV(ctx, order[j], battle, cam, vp, own);
     drawFxV(ctx, battle, cam, vp);
     drawTpsHud(ctx, own, opp, cam, vp);
 

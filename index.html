@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=3.1.0">
+<link rel="stylesheet" href="style.css?v=3.2.0">
 </head>
 <body>
 <div id="app">
@@ -42,8 +42,8 @@
         <button id="btn-start-ninja" class="btn btn-hero">火影模式 3v3</button>
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
-      <div class="title-meta">52 名角色 · 街霸 1v1 / 火影 3v3 · 3D 吃鸡视角（和平精英式越肩镜头 + 准星/罗盘/锁定框，W/S 前后、A/D 左右）/ 2D 经典横版 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V3.1.0 · 更新于 2026-12-20 20:10</div>
+      <div class="title-meta">52 名角色 · 街霸 1v1 / 火影 3v3 · 3D 吃鸡视角（己方背身、对手正面，出拳与技能朝准星前方）/ 2D 经典横版 · 战斗中实时显示全部技能键位</div>
+      <div class="version-line">V3.2.0 · 更新于 2026-12-20 21:05</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -217,7 +217,7 @@
         <div class="rule"><b>驱动招架</b>消耗 2 格，短时间内完全抵消一次攻击，回能量并弹开对手。</div>
         <div class="rule"><b>驱动冲刺</b>消耗 3 格，快速前冲，下一击伤害提升 40%。</div>
         <div class="rule"><b>火影模式 3v3</b>标题页选择「火影模式 3v3」，双方各选 3 名英雄，按选择顺序依次上场。当前英雄被击倒后自动换下一位，先被全队击败的一方落败。</div>
-        <div class="rule"><b>3D 吃鸡视角</b>标题页可切换「3D 吃鸡视角」：左右半屏分别是 P1 / P2 的独立越肩镜头，参照和平精英第三人称：镜头贴近角色身后、略微俯视并偏向肩侧，角色位于画面下方，对手在准星前方。画面内有准星、罗盘、目标锁定框与距离显示。W/S（↑/↓）前后移动，A/D（←/→）左右环绕；跳 C / 蹲 X（P2 为 . / /），每个半屏底部也有跳/蹲按钮。侧向拉开距离可闪避近战与飞行道具；超必杀仍为全屏演出。</div>
+        <div class="rule"><b>3D 吃鸡视角</b>标题页可切换「3D 吃鸡视角」：左右半屏分别是 P1 / P2 的独立越肩镜头。己方角色以背身出现在画面左下，只看到头发、头带与背部；对手正面朝向你并位于准星前方。出拳、踢腿与技能都沿「己方 → 对手」方向朝前打出，画面内有准星、罗盘、目标锁定框与距离显示。W/S（↑/↓）前后移动，A/D（←/→）左右环绕；跳 C / 蹲 X（P2 为 . / /），每个半屏底部也有跳/蹲按钮。侧向拉开距离可闪避近战与飞行道具；超必杀仍为全屏演出。</div>
         <div class="rule"><b>禁选</b>选人页点「进入禁用」后直接点角色卡即可禁用 / 解除，数量不限。被禁角色会盖上红色「禁」字，无法被选择或随机到。</div>
         <div class="rule"><b>技能提示</b>进入战斗后，血条下方显示当前角色全部 4~5 个专属技能与按键；底部键位条列出移动、拳脚、超必杀及全部技能键位，3v3 换人后自动刷新。</div>
         <div class="rule"><b>超必杀</b>能量满 100 释放，每人独立演出。攻击、被击、格挡都会积攒能量。被对手超必杀命中后，大招演出结束时获得 2 秒金身（无敌，免疫伤害与硬直），不会挡住大招自身的多段伤害。</div>
@@ -229,9 +229,29 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 38 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 39 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V3.2.0</b><span>2026-12-20 21:05</span><em>TPS 背身视角 · 正面敌人 · 出拳/技能朝前</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>视角修正</h4><ul>
+              <li>3D 半屏改为真正的背身第三人称：己方角色只看到后脑、头发、头带与背部服装纹样，不再露出侧脸。</li>
+              <li>对手改为正面朝向镜头，能看到面部、眼睛与正面服装；双方体型随距离产生近大远小。</li>
+              <li>己方固定在画面左下，中心准星与锁定框留给对手，形成和平精英式越肩构图。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>攻击方向</h4><ul>
+              <li>己方出拳时手臂朝准星方向探出，拳风沿「己方 → 对手」方向绘制，不再横向挥空。</li>
+              <li>踢腿、升龙等近战动作按各自高度朝前发力；对手出拳则朝镜头方向放大逼近。</li>
+              <li>技能与飞行道具沿镜头前方飞向对手，侧移仍可闪避。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>其他</h4><ul>
+              <li>新增背身/正面两套 3D 角色绘制，保留各角色配色、忍者头带、金色气场与爆发描边。</li>
+              <li>2D 经典横版保持原样；操作键位不变。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V3.1.0</b><span>2026-12-20 20:10</span><em>和平精英式吃鸡视角 · 准星 / 罗盘 / 锁定框</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>3D 镜头重做</h4><ul>
@@ -837,10 +857,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=3.1.0"></script>
-<script src="js/sfx.js?v=3.1.0"></script>
-<script src="js/fight.js?v=3.1.0"></script>
-<script src="js/render.js?v=3.1.0"></script>
-<script src="js/game.js?v=3.1.0"></script>
+<script src="js/roster.js?v=3.2.0"></script>
+<script src="js/sfx.js?v=3.2.0"></script>
+<script src="js/fight.js?v=3.2.0"></script>
+<script src="js/render.js?v=3.2.0"></script>
+<script src="js/game.js?v=3.2.0"></script>
 </body>
 </html>
