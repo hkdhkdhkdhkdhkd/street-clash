@@ -1975,15 +1975,27 @@
      左右半屏各是一台独立相机：位于己方角色身后，默认对准对手。
      战斗逻辑仍是原来的 2D 判定，只改变呈现方式。
      ============================================================ */
-  function viewCamera(own) {
-    var sign = own.facing >= 0 ? 1 : -1;
-    var ownW = (own.x - 640) * 0.9;
+  var v3dYaw = [null, null];
+  var v3dRef = null;
+  function viewCamera(own, opp, side, battle) {
+    if (battle !== v3dRef) { v3dRef = battle; v3dYaw = [null, null]; }
+    var dx = (opp.x - own.x) * 0.9;
+    var dz = (opp.z || 0) - (own.z || 0);
+    var base = Math.atan2(dx, dz);
+    var target = base + (side === 0 ? 0.34 : -0.34);
+    if (v3dYaw[side] === null) v3dYaw[side] = target;
+    else {
+      var diff = target - v3dYaw[side];
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      v3dYaw[side] += diff * 0.16;
+    }
     return {
-      yaw: sign * (Math.PI / 2 - 0.40),
+      yaw: v3dYaw[side],
       dist: 760,
       lookY: -95,
-      tx: ownW + sign * 220,
-      tz: 0
+      tx: (own.x - 640) * 0.9 + Math.sin(base) * 220,
+      tz: (own.z || 0) + Math.cos(base) * 220
     };
   }
 
@@ -2068,7 +2080,7 @@
   }
 
   function drawFighterV(ctx, f, battle, cam, vp) {
-    var pr = projectV((f.x - 640) * 0.9, f.y - GROUND, 0, cam, vp);
+    var pr = projectV((f.x - 640) * 0.9, f.y - GROUND, f.z || 0, cam, vp);
     if (pr.depth < 90) return pr;
     ctx.save();
     ctx.translate(pr.x, pr.y);
@@ -2081,7 +2093,7 @@
   }
 
   function drawAttackFxV(ctx, f, battle, cam, vp) {
-    var pr = projectV((f.x - 640) * 0.9, f.y - GROUND, 0, cam, vp);
+    var pr = projectV((f.x - 640) * 0.9, f.y - GROUND, f.z || 0, cam, vp);
     if (pr.depth < 90) return;
     ctx.save();
     ctx.translate(pr.x, pr.y);
@@ -2097,7 +2109,7 @@
     for (i = 0; i < battle.projectiles.length; i++) {
       var p = battle.projectiles[i];
       if (p.dead) continue;
-      var pr = projectV((p.x - 640) * 0.9, p.y - GROUND, 0, cam, vp);
+      var pr = projectV((p.x - 640) * 0.9, p.y - GROUND, p.z || 0, cam, vp);
       if (pr.depth < 90) continue;
       var r = Math.max(3, p.r * pr.s);
       var g = ctx.createRadialGradient(pr.x, pr.y, 0, pr.x, pr.y, r * 1.8);
@@ -2141,7 +2153,7 @@
   function drawViewport3D(ctx, battle, side, vp, now) {
     var own = battle.f[side];
     var opp = battle.f[1 - side];
-    var cam = viewCamera(own);
+    var cam = viewCamera(own, opp, side, battle);
     var hue = own.def.hue;
 
     ctx.save();
@@ -2149,8 +2161,8 @@
     drawArenaV(ctx, cam, vp, hue);
 
     var order = [own, opp].sort(function (a, b) {
-      var pa = projectV((a.x - 640) * 0.9, a.y - GROUND, 0, cam, vp);
-      var pb = projectV((b.x - 640) * 0.9, b.y - GROUND, 0, cam, vp);
+      var pa = projectV((a.x - 640) * 0.9, a.y - GROUND, a.z || 0, cam, vp);
+      var pb = projectV((b.x - 640) * 0.9, b.y - GROUND, b.z || 0, cam, vp);
       return pb.depth - pa.depth;
     });
     for (var i = 0; i < order.length; i++) drawFighterV(ctx, order[i], battle, cam, vp);
@@ -2161,7 +2173,7 @@
     ctx.font = '700 12px "PingFang SC", system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255,255,255,.4)';
-    ctx.fillText('P' + (side + 1) + ' 视角 · 镜头对准对手', vp.x + 14, vp.y + vp.h - 12);
+    ctx.fillText('P' + (side + 1) + ' 第三人称 · 自由移动', vp.x + 14, vp.y + vp.h - 12);
     ctx.restore();
   }
 

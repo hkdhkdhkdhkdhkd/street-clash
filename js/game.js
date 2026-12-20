@@ -98,12 +98,14 @@
   /* ---------------- 键位 ---------------- */
   var P1MAP = {
     left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
+    jump: ['KeyC'], crouch: ['KeyX'],
     light: ['KeyJ'], heavy: ['KeyK'], kick: ['KeyL'],
     impact: ['KeyE'], parry: ['KeyR'], rush: ['KeyF'], super: ['Space'], burst: ['KeyT'],
     skills: [['KeyU'], ['KeyI'], ['KeyO'], ['KeyP'], ['KeyQ']]
   };
   var P2MAP = {
     left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
+    jump: ['Period'], crouch: ['Slash'],
     light: ['Digit1', 'Numpad1'], heavy: ['Digit2', 'Numpad2'], kick: ['Digit3', 'Numpad3'],
     impact: ['Digit4', 'Numpad4'], parry: ['Digit5', 'Numpad5'], rush: ['Digit6', 'Numpad6'],
     super: ['Enter', 'NumpadEnter'], burst: ['Equal', 'NumpadAdd'],
@@ -142,14 +144,19 @@
 
   function buildInput(map, p) {
     var vh = S.vhold[p], vp = S.vpress[p];
-    var upHeld = isHeld(map.up) || vh.up;
-    var downHeld = isHeld(map.down) || vh.down;
-    var upPress = wasPressed(map.up) || vp.up;
+    var is3d = S.view === '3d';
+    var jumpKeys = is3d ? map.jump : map.up;
+    var crouchKeys = is3d ? map.crouch : map.down;
+    var upHeld = isHeld(jumpKeys) || vh.up;
+    var downHeld = isHeld(crouchKeys) || vh.down;
+    var upPress = wasPressed(jumpKeys) || vp.up;
     vp.up = false; vp.down = false;
     return {
       held: {
         left: isHeld(map.left), right: isHeld(map.right),
-        up: upHeld, down: downHeld
+        up: upHeld, down: downHeld,
+        forward: is3d ? isHeld(map.up) : false,
+        back: is3d ? isHeld(map.down) : false
       },
       press: {
         up: upPress,
@@ -621,8 +628,8 @@
   }
 
   var KEYGUIDE = {
-    0: { left: 'A', right: 'D', up: 'W', down: 'S', light: 'J', heavy: 'K', kick: 'L', impact: 'E', parry: 'R', rush: 'F', super: '空格', burst: 'T', skills: ['U', 'I', 'O', 'P', 'Q'] },
-    1: { left: '←', right: '→', up: '↑', down: '↓', light: '1', heavy: '2', kick: '3', impact: '4', parry: '5', rush: '6', super: '回车', burst: '=', skills: ['7', '8', '9', '0', '-'] }
+    0: { left: 'A', right: 'D', up: 'W', down: 'S', jump: 'C', crouch: 'X', light: 'J', heavy: 'K', kick: 'L', impact: 'E', parry: 'R', rush: 'F', super: '空格', burst: 'T', skills: ['U', 'I', 'O', 'P', 'Q'] },
+    1: { left: '←', right: '→', up: '↑', down: '↓', jump: '.', crouch: '/', light: '1', heavy: '2', kick: '3', impact: '4', parry: '5', rush: '6', super: '回车', burst: '=', skills: ['7', '8', '9', '0', '-'] }
   };
 
   function skillNameFor(f, idx) {
@@ -637,7 +644,10 @@
   function buildCtrl(i) {
     var f = S.battle.f[i], k = KEYGUIDE[i];
     var list = f.def.skills.map(function (sk, idx) { return k.skills[idx] + ' ' + skillNameFor(f, idx); }).join(' · ');
-    var viewHint = S.view === '3d' ? '（3D：半屏底部 跳/蹲 按钮）' : '';
+    var viewHint = S.view === '3d' ? '（3D：可自由移动，半屏底部也有跳/蹲按钮）' : '';
+    var moveTxt = S.view === '3d'
+      ? '前后 ' + k.up + '/' + k.down + ' · 左右 ' + k.left + '/' + k.right + ' · 跳 ' + k.jump + ' · 蹲 ' + k.crouch + viewHint
+      : '移动 ' + k.left + '/' + k.right + ' · 跳 ' + k.up + ' · 蹲 ' + k.down;
     var burstTxt = '';
     if (f.def.burst) {
       var st = f.burstT > 0 ? '爆发中 ' + f.burstT.toFixed(1) + 's' : f.meter >= 100 ? '爆发形态 ' + k.burst + ' 就绪' : '爆发形态 ' + k.burst + ' ' + f.def.burst.n;
@@ -645,7 +655,7 @@
     }
     document.getElementById('ctrl-' + i).innerHTML =
       '<b>P' + (i + 1) + ' ' + f.def.name + '</b>' +
-      '<span>移动 ' + k.left + '/' + k.right + ' · 跳 ' + k.up + ' · 蹲 ' + k.down + viewHint + '</span>' +
+      '<span>' + moveTxt + '</span>' +
       '<span>轻拳 ' + k.light + ' · 重拳 ' + k.heavy + ' · 踢 ' + k.kick + ' · 驱动爆发 ' + k.impact + '</span>' +
       '<span>技能 ' + list + '</span>' +
       '<span>超必杀 ' + k.super + ' ' + f.def.super.n + ' · 招架 ' + k.parry + ' · 冲刺 ' + k.rush + burstTxt + '</span>';

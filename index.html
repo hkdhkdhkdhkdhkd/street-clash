@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=2.1.0">
+<link rel="stylesheet" href="style.css?v=3.0.0">
 </head>
 <body>
 <div id="app">
@@ -35,15 +35,15 @@
       <p class="tagline">同一台电脑，两名玩家实时对战。<br>移动、跳跃、拳脚、专属技能与超必杀，全部即时操作。</p>
       <div class="view-toggle" id="view-toggle">
         <button class="view-btn on" data-view="2d">2D 经典横版</button>
-        <button class="view-btn" data-view="3d">3D 分屏视角</button>
+        <button class="view-btn" data-view="3d">3D 第三人称</button>
       </div>
       <div class="title-actions">
         <button id="btn-start" class="btn btn-hero">街霸模式 1v1</button>
         <button id="btn-start-ninja" class="btn btn-hero">火影模式 3v3</button>
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
-      <div class="title-meta">52 名角色 · 街霸 1v1 / 火影 3v3 · 3D 分屏越肩视角（镜头默认对准对手）/ 2D 经典横版 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V2.1.0 · 更新于 2026-12-20 18:05</div>
+      <div class="title-meta">52 名角色 · 街霸 1v1 / 火影 3v3 · 3D 第三人称自由移动（W/S 前后、A/D 左右环绕）/ 2D 经典横版 · 战斗中实时显示全部技能键位</div>
+      <div class="version-line">V3.0.0 · 更新于 2026-12-20 19:20</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -217,7 +217,7 @@
         <div class="rule"><b>驱动招架</b>消耗 2 格，短时间内完全抵消一次攻击，回能量并弹开对手。</div>
         <div class="rule"><b>驱动冲刺</b>消耗 3 格，快速前冲，下一击伤害提升 40%。</div>
         <div class="rule"><b>火影模式 3v3</b>标题页选择「火影模式 3v3」，双方各选 3 名英雄，按选择顺序依次上场。当前英雄被击倒后自动换下一位，先被全队击败的一方落败。</div>
-        <div class="rule"><b>3D 分屏视角</b>标题页可切换「3D 分屏视角」：左右半屏分别是 P1 / P2 的独立镜头，镜头在己方角色身后并默认对准对手。3D 模式每个半屏底部有「跳」「蹲」按钮（对应 W/S、↑/↓），点按跳跃、按住蹲防；超必杀仍为全屏演出。</div>
+        <div class="rule"><b>3D 第三人称</b>标题页可切换「3D 第三人称」：左右半屏分别是 P1 / P2 的独立越肩镜头，镜头始终跟在己方角色身后并锁定对手。W/S（↑/↓）前后移动，A/D（←/→）左右环绕，可在 3D 地面上自由走位；跳 C / 蹲 X（P2 为 . / /），每个半屏底部也有跳/蹲按钮。侧向拉开距离可闪避近战与飞行道具；超必杀仍为全屏演出。</div>
         <div class="rule"><b>禁选</b>选人页点「进入禁用」后直接点角色卡即可禁用 / 解除，数量不限。被禁角色会盖上红色「禁」字，无法被选择或随机到。</div>
         <div class="rule"><b>技能提示</b>进入战斗后，血条下方显示当前角色全部 4~5 个专属技能与按键；底部键位条列出移动、拳脚、超必杀及全部技能键位，3v3 换人后自动刷新。</div>
         <div class="rule"><b>超必杀</b>能量满 100 释放，每人独立演出。攻击、被击、格挡都会积攒能量。被对手超必杀命中后，大招演出结束时获得 2 秒金身（无敌，免疫伤害与硬直），不会挡住大招自身的多段伤害。</div>
@@ -229,9 +229,30 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 36 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 37 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V3.0.0</b><span>2026-12-20 19:20</span><em>3D 第三人称自由移动 · 前后左右走位 · 镜头锁定</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>核心玩法 · 3D 自由移动</h4><ul>
+              <li>3D 模式从「只能左右移动」升级为真正的第三人称自由移动：W/S（P2 ↑/↓）前后接近或远离对手，A/D（P2 ←/→）左右环绕，两名角色可在 3D 地面上任意走位。</li>
+              <li>移动方向以「己方 → 对手」为前方实时计算，环绕时始终围绕对手，镜头同步平滑转向，不会因双方交叉而瞬移。</li>
+              <li>新增深度轴边界：角色最多向两侧拉开 240 单位，避免绕出竞技场。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>3D 战斗适配</h4><ul>
+              <li>近战攻击增加 82 单位深度容差：正面对拼可命中，侧向拉开即可闪避；飞行道具同样按深度判定，侧移可躲波。</li>
+              <li>起跳、二段跳、空中漂移在 3D 下按前后/左右方向生效；瞬移、拖拽、过肩摔、飞天扑击会自动对齐双方深度。</li>
+              <li>超必杀与沈吉帅「压哨绝杀」开始前将双方深度归零，保证全屏演出构图稳定。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>操作</h4><ul>
+              <li>P1：W/S 前后、A/D 左右、C 跳、X 蹲；P2：↑/↓ 前后、←/→ 左右、. 跳、/ 蹲。</li>
+              <li>保留每个半屏底部的跳/蹲虚拟按钮；键位提示与操作说明同步更新。</li>
+              <li>2D 经典横版模式的操作、画面与平衡完全不变。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V2.1.0</b><span>2026-12-20 18:05</span><em>3D 分屏视角模式 · 每人对准对手 · 跳/蹲按钮</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>新增 · 入口视角选择</h4><ul>
@@ -796,10 +817,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=2.1.0"></script>
-<script src="js/sfx.js?v=2.1.0"></script>
-<script src="js/fight.js?v=2.1.0"></script>
-<script src="js/render.js?v=2.1.0"></script>
-<script src="js/game.js?v=2.1.0"></script>
+<script src="js/roster.js?v=3.0.0"></script>
+<script src="js/sfx.js?v=3.0.0"></script>
+<script src="js/fight.js?v=3.0.0"></script>
+<script src="js/render.js?v=3.0.0"></script>
+<script src="js/game.js?v=3.0.0"></script>
 </body>
 </html>

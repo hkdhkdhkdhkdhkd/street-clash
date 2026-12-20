@@ -8,6 +8,7 @@
   var GROUND = 600;
   var STAGE_L = 120;
   var STAGE_R = 1160;
+  var Z_LIMIT = 240;
   var GRAVITY = 2300;
   var ROUND_TIME = 99;
   var MAX_DRIVE = 6;
@@ -44,7 +45,7 @@
 
   function makeFighter(def, player, x, facing) {
     return {
-      def: def, player: player, x: x, y: GROUND, vx: 0, vy: 0, facing: facing,
+      def: def, player: player, x: x, y: GROUND, z: player === 0 ? -18 : 18, vx: 0, vy: 0, vz: 0, facing: facing,
       hp: def.hp, maxHp: def.hp,
       drive: MAX_DRIVE, driveDelay: 0, burned: 0,
       meter: 0,
@@ -52,7 +53,7 @@
       hitstun: 0, blockstun: 0, stun: 0, invuln: 0, armor: 0, parry: 0,
       counter: 0, rush: 0, shield: 0, atkBuff: 0, defBuff: 0, regen: 0,
       dots: [], cds: [0, 0, 0, 0, 0], reflect: 0, slowT: 0, burstT: 0, golden: 0,
-      crouch: false, airborne: false, airJumps: 0, walkV: 0, thrown: 0, throwTargetX: null,
+      crouch: false, airborne: false, airJumps: 0, walkV: 0, walkZ: 0, thrown: 0, throwTargetX: null,
       combo: 0, comboTimer: 0, hitFlash: 0,
       animT: Math.random() * 4, walkT: 0,
       holdingBack: false, koT: 0,
@@ -64,13 +65,13 @@
   }
 
   function resetFighter(f, x, facing) {
-    f.x = x; f.y = GROUND; f.vx = 0; f.vy = 0; f.facing = facing;
+    f.x = x; f.y = GROUND; f.z = f.player === 0 ? -18 : 18; f.vx = 0; f.vy = 0; f.vz = 0; f.facing = facing;
     f.hp = f.maxHp; f.drive = MAX_DRIVE; f.driveDelay = 0; f.burned = 0;
     f.meter = 0; f.state = 'idle'; f.stateT = 0; f.move = null;
     f.hitstun = 0; f.blockstun = 0; f.stun = 0; f.invuln = 0; f.armor = 0; f.parry = 0;
     f.counter = 0; f.rush = 0; f.shield = 0; f.atkBuff = 0; f.defBuff = 0; f.regen = 0;
     f.dots = []; f.cds = f.def.skills.map(function () { return 0; }); f.crouch = false; f.airborne = false; f.golden = 0;
-    f.airJumps = 0; f.walkV = 0; f.thrown = 0; f.throwTargetX = null;
+    f.airJumps = 0; f.walkV = 0; f.walkZ = 0; f.thrown = 0; f.throwTargetX = null;
     f.combo = 0; f.comboTimer = 0; f.hitFlash = 0; f.koT = 0; f.walkT = 0;
   }
 
@@ -144,7 +145,7 @@
     for (var i = 0; i < 2; i++) {
       var inp = inputs[i];
       var fi = this.f[i];
-      fi.holdingBack = fi.facing > 0 ? !!inp.held.left : !!inp.held.right;
+      fi.holdingBack = this.opts.view3d ? !!inp.held.back : (fi.facing > 0 ? !!inp.held.left : !!inp.held.right);
     }
 
     if (this.superFx) {
@@ -228,7 +229,7 @@
             life: .5, max: .5, color: 'rgba(200,190,160,.6)', size: 5, g: 240
           });
         }
-        if (opp.hp > 0 && opp.invuln <= 0 && Math.abs(opp.x - f.diveAimX) < 145) {
+        if (opp.hp > 0 && opp.invuln <= 0 && Math.abs(opp.x - f.diveAimX) < 145 && (!this.opts.view3d || Math.abs((opp.z || 0) - (f.z || 0)) < 120)) {
           this.hit(f, opp, { name: '王从天降', dmg: f.diveDmg, effects: ['unguard', 'stun'], hitstun: .6, kb: 240 });
         }
         if (window.SFX && window.SFX.ko) window.SFX.ko();
@@ -277,10 +278,15 @@
 
     // 空中
     if (f.airborne) {
-      var airDir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
+      var airDir = this.opts.view3d ? 0 : ((input.held.right ? 1 : 0) - (input.held.left ? 1 : 0));
+      var airStrafe = this.opts.view3d ? ((input.held.right ? 1 : 0) - (input.held.left ? 1 : 0)) : 0;
+      var airFwd = this.opts.view3d ? ((input.held.forward ? 1 : 0) - (input.held.back ? 1 : 0)) : 0;
       f.vy += GRAVITY * dt;
       // 空中微调，让起跳后的走位更顺
       if (airDir) f.vx = clamp(f.vx + airDir * 660 * dt, -330, 330);
+      if (airFwd) f.vx = clamp(f.vx + airFwd * f.facing * 580 * dt, -330, 330);
+      if (airStrafe) f.vz = clamp((f.vz || 0) + airStrafe * 620 * dt, -330, 330);
+      if (this.opts.view3d) f.z += (f.vz || 0) * dt;
       if (f.thrown > 0 && f.throwTargetX !== null) {
         f.x += (f.throwTargetX - f.x) * Math.min(1, dt * 13);
         f.vx = 0;
@@ -290,18 +296,19 @@
       f.y += f.vy * dt;
       if (f.x < STAGE_L) { f.x = STAGE_L; f.vx = 0; }
       if (f.x > STAGE_R) { f.x = STAGE_R; f.vx = 0; }
+      if (this.opts.view3d) f.z = clamp(f.z || 0, -Z_LIMIT, Z_LIMIT);
       if (f.y >= GROUND) {
         var hardLand = f.vy > 520;
-        f.y = GROUND; f.vy = 0; f.airborne = false; f.vx = 0; f.airJumps = 0;
+        f.y = GROUND; f.vy = 0; f.airborne = false; f.vx = 0; f.vz = 0; f.airJumps = 0;
         f.throwTargetX = null;
         f.coyote = f.coyoteTime;
         if (f.state === 'jump') f.state = 'idle';
         // 跳跃缓冲：落地时如果还按着跳，立即起跳
         if (f.jumpBuffer > 0) {
           f.jumpBuffer = 0;
-          f.vy = -820; f.airborne = true; f.state = 'jump'; f.airJumps = 0; f.walkV = 0;
+          f.vy = -820; f.airborne = true; f.state = 'jump'; f.airJumps = 0; f.walkV = 0; f.walkZ = 0;
           var jd = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
-          f.vx = jd * 280;
+          f.vx = this.opts.view3d ? ((input.held.forward ? 1 : 0) - (input.held.back ? 1 : 0)) * f.facing * 280 : jd * 280;
           if (window.SFX) window.SFX.jump();
         }
         if (hardLand || f.thrown > 0) {
@@ -386,6 +393,7 @@
       if (m.teleportAt != null && !m.tpDone && m.t >= m.teleportAt) {
         m.tpDone = true;
         f.x = clamp(opp.x + (opp.x >= f.x ? -46 : 46), STAGE_L, STAGE_R);
+        f.z = opp.z || 0;
         f.facing = opp.x >= f.x ? 1 : -1;
         this.sparks.push({
           x: f.x, y: f.y - 110, vx: 0, vy: -40, life: .35, max: .35,
@@ -433,10 +441,17 @@
     if (f.guardCrush > 0) f.guardCrush = Math.max(0, f.guardCrush - dt * 20);
 
     if (input.press.up || f.jumpBuffer > 0) {
-      f.vy = -820; f.airborne = true; f.state = 'jump'; f.airJumps = 0; f.walkV = 0;
+      f.vy = -820; f.airborne = true; f.state = 'jump'; f.airJumps = 0; f.walkV = 0; f.walkZ = 0;
       f.jumpBuffer = 0;
-      var jd = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
-      f.vx = jd * 280;
+      if (this.opts.view3d) {
+        var jf = (input.held.forward ? 1 : 0) - (input.held.back ? 1 : 0);
+        var js = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
+        f.vx = jf * f.facing * 260;
+        f.vz = js * 260;
+      } else {
+        var jd = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
+        f.vx = jd * 280;
+      }
       if (window.SFX) window.SFX.jump();
       return;
     }
@@ -459,9 +474,50 @@
       return;
     }
 
-    if (f.crouch) { f.state = 'crouch'; f.vx = 0; f.walkV = 0; this.keepInStage(f); return; }
+    if (f.crouch) { f.state = 'crouch'; f.vx = 0; f.walkV = 0; f.walkZ = 0; this.keepInStage(f); return; }
 
     var dir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
+
+    if (this.opts.view3d) {
+      // 3D：以对手方向为前方，W/S 前后、A/D 左右环绕移动
+      var fwd = (input.held.forward ? 1 : 0) - (input.held.back ? 1 : 0);
+      var dx = opp.x - f.x, dz = opp.z - f.z;
+      var len = Math.sqrt(dx * dx + dz * dz) || 1;
+      var ux = dx / len, uz = dz / len;
+      var mx = ux * fwd + uz * dir;
+      var mz = uz * fwd - ux * dir;
+      var mag = Math.sqrt(mx * mx + mz * mz);
+      if (mag > 1) { mx /= mag; mz /= mag; mag = 1; }
+      var top3 = (225 + f.def.spd * 8) * 0.92 * (f.slowT > 0 ? 0.55 : 1) * (f.burstT > 0 ? 1.2 : 1);
+      if (mag > 0.01) {
+        f.walkV += (mx * top3 - f.walkV) * Math.min(1, dt * 16);
+        f.walkZ += (mz * top3 - f.walkZ) * Math.min(1, dt * 16);
+        f.x += f.walkV * dt;
+        f.z += f.walkZ * dt;
+        f.state = 'walk'; f.walkT += dt;
+        if (mag > 0.4 && Math.random() < dt * 9) {
+          this.sparks.push({
+            x: f.x - mx * 16, y: GROUND - 2,
+            vx: -mx * 30, vy: -15 - Math.random() * 20,
+            life: .25, max: .25, color: 'rgba(180,170,150,.35)', size: 3, g: 120
+          });
+        }
+      } else {
+        f.walkV -= f.walkV * Math.min(1, dt * 13);
+        f.walkZ -= f.walkZ * Math.min(1, dt * 13);
+        if (Math.abs(f.walkV) > 14 || Math.abs(f.walkZ) > 14) {
+          f.x += f.walkV * dt;
+          f.z += f.walkZ * dt;
+          f.state = 'walk'; f.walkT += dt;
+        } else {
+          f.walkV = 0; f.walkZ = 0;
+          f.state = 'idle'; f.walkT = 0;
+        }
+      }
+      this.keepInStage(f);
+      return;
+    }
+
     if (dir !== 0) {
       // 加速度移动：起步与转向更顺滑
       var top = (225 + f.def.spd * 8) * (dir === f.facing ? 1 : 0.78) * (f.slowT > 0 ? 0.55 : 1) * (f.burstT > 0 ? 1.2 : 1);
@@ -493,6 +549,7 @@
 
   Battle.prototype.keepInStage = function (f) {
     f.x = clamp(f.x, STAGE_L, STAGE_R);
+    if (this.opts.view3d) f.z = clamp(f.z || 0, -Z_LIMIT, Z_LIMIT);
     if (f.airborne && f.y > GROUND) f.y = GROUND;
   };
 
@@ -696,6 +753,9 @@
     f.invuln = 6.0;
     f.parry = 0;
     f.crouch = false;
+    f.z = 0; f.vz = 0;
+    var superOpp = this.f[1 - f.player];
+    if (superOpp) { superOpp.z = 0; superOpp.vz = 0; }
     // 街霸6风格：总时长 6s，三段命中点延后，慢动作最后一击
     this.superFx = { owner: f.player, t: 0, dur: 6.0, applied: false, hits: 0, slowmo: false, cam: 'intro' };
     this.superFlash = .2;
@@ -718,6 +778,7 @@
     att.airborne = false;
     // 把双方拉进投篮场：站在同侧，一起向球场另一端的篮筐投篮
     att.x = 430; def.x = 620;
+    att.z = 0; def.z = 0; att.vz = 0; def.vz = 0;
     att.facing = 1; def.facing = 1;
     def.y = GROUND; def.vx = 0; def.vy = 0; def.airborne = false;
     def.state = 'idle';
@@ -950,6 +1011,7 @@
     this.projectiles.push({
       owner: f.player,
       x: f.x + f.facing * 46,
+      z: f.z || 0,
       y: f.y - 112,
       vx: f.facing * (m.pspd || 640),
       r: m.radius || 18,
@@ -978,7 +1040,7 @@
 
       var def = this.f[1 - p.owner];
       // 反射架势：把飞行道具弹回去
-      if (def.reflect > 0 && def.hp > 0 && overlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, hurtboxOf(def))) {
+      if (def.reflect > 0 && def.hp > 0 && Math.abs((p.z || 0) - (def.z || 0)) < 70 && overlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, hurtboxOf(def))) {
         p.owner = def.player;
         p.vx = -p.vx * 1.15;
         p.dmg *= 1.25;
@@ -988,7 +1050,7 @@
         if (window.SFX) window.SFX.block();
         continue;
       }
-      if (def.hp > 0 && overlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, hurtboxOf(def))) {
+      if (def.hp > 0 && Math.abs((p.z || 0) - (def.z || 0)) < 70 && overlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, hurtboxOf(def))) {
         p.dead = true;
         this.hit(this.f[p.owner], def, {
           name: p.name, dmg: p.dmg, effects: p.effects, kb: 150,
@@ -1003,7 +1065,7 @@
       for (j = 0; j < this.projectiles.length; j++) {
         var q = this.projectiles[j];
         if (q === p || q.dead || q.owner === p.owner) continue;
-        if (overlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, { x: q.x - q.r, y: q.y - q.r, w: q.r * 2, h: q.r * 2 })) {
+        if (Math.abs((p.z || 0) - (q.z || 0)) < 64 && overlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, { x: q.x - q.r, y: q.y - q.r, w: q.r * 2, h: q.r * 2 })) {
           p.dead = true; q.dead = true;
           this.sparks.push({ x: (p.x + q.x) / 2, y: p.y, vx: 0, vy: 0, life: .4, max: .4, color: '#fff', size: 34, g: 0 });
           this.shake = 5;
@@ -1015,6 +1077,7 @@
 
   Battle.prototype.checkHit = function (att, def, m) {
     if (def.hp <= 0) return false;
+    if (this.opts.view3d && Math.abs((att.z || 0) - (def.z || 0)) > (m.zRange || 82)) return false;
     if (!overlap(hitboxOf(att, m), hurtboxOf(def))) return false;
     this.hit(att, def, m);
     return true;
@@ -1166,6 +1229,7 @@
       } else if (x === 'pull') {
         // 拖拽：把对手拉到施术者身前
         def.x = clamp(att.x + att.facing * 72, STAGE_L + 20, STAGE_R - 20);
+        def.z = att.z || 0;
         def.vx = 0; def.vy = 0; def.airborne = false;
         def.hitstun = Math.max(def.hitstun, .5 * superResist);
         def.state = 'hit';
@@ -1179,6 +1243,7 @@
       } else if (x === 'throw') {
         // 过肩摔：把对手抛到身后，带浮空与落地硬直
         def.throwTargetX = clamp(att.x - att.facing * ((m && m.throwDist) || 145), STAGE_L + 30, STAGE_R - 30);
+        def.z = att.z || 0;
         def.vx = 0;
         def.vy = -700;
         def.airborne = true;
