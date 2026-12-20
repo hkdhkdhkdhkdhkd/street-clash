@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=3.3.0">
+<link rel="stylesheet" href="style.css?v=3.4.0">
 </head>
 <body>
 <div id="app">
@@ -43,7 +43,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">52 名角色 · 街霸 1v1 / 火影 3v3 · 3D 吃鸡视角（己方背身、对手正面，出拳与技能朝准星前方）/ 2D 经典横版 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V3.3.0 · 更新于 2026-12-20 19:50</div>
+      <div class="version-line">V3.4.0 · 更新于 2026-12-20 19:59</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -229,9 +229,27 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 40 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 41 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V3.4.0</b><span>2026-12-20 19:59</span><em>3D 环境纵深 · 动态阴影 · 逆光轮廓 · 受击震屏</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>场景纵深</h4><ul>
+              <li>竞技场外围新增一圈远景照明灯塔，带灯头光晕与塔顶红色航空灯，随镜头移动产生真实视差。</li>
+              <li>远处加入缓慢上升扩散的烟柱；地面增加夕阳暖色反光，天空与地面不再割裂。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>角色光影</h4><ul>
+              <li>地面影子改为柔性渐变：起跳腾空时影子放大变淡，落地后收紧变深。</li>
+              <li>角色新增夕阳逆光与头部、躯干轮廓光，暗色背景下也能看清身体边缘。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>镜头与画面</h4><ul>
+              <li>受击、击飞与超必杀时 3D 镜头同步震动，HUD 准星保持稳定。</li>
+              <li>新增轻微暗角，视线更集中；2D 经典横版、数值、键位与判定均未改动。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V3.3.0</b><span>2026-12-20 19:50</span><em>动态视差背景 · 云层漂移 · 地面碎石</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>背景动起来了</h4><ul>
@@ -875,10 +893,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=3.3.0"></script>
-<script src="js/sfx.js?v=3.3.0"></script>
-<script src="js/fight.js?v=3.3.0"></script>
-<script src="js/render.js?v=3.3.0"></script>
-<script src="js/game.js?v=3.3.0"></script>
+<script src="js/roster.js?v=3.4.0"></script>
+<script src="js/sfx.js?v=3.4.0"></script>
+<script src="js/fight.js?v=3.4.0"></script>
+<script src="js/render.js?v=3.4.0"></script>
+<script src="js/game.js?v=3.4.0"></script>
 </body>
 </html>

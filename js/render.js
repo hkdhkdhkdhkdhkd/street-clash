@@ -2184,6 +2184,14 @@
     ctx.fillStyle = floor;
     ctx.fillRect(vp.x, hor, vp.w, vp.y + vp.h - hor);
 
+    // 夕阳在地面上的暖色反光
+    var bounce = ctx.createLinearGradient(0, hor, 0, hor + vp.h * 0.3);
+    bounce.addColorStop(0, 'rgba(255,152,84,.12)');
+    bounce.addColorStop(0.5, 'rgba(255,120,66,.04)');
+    bounce.addColorStop(1, 'rgba(255,110,60,0)');
+    ctx.fillStyle = bounce;
+    ctx.fillRect(vp.x, hor, vp.w, vp.h * 0.3);
+
     // 地平线暖光
     var glow = ctx.createLinearGradient(0, hor - 70, 0, hor + 20);
     glow.addColorStop(0, 'hsla(' + hue + ',100%,70%,0)');
@@ -2252,6 +2260,53 @@
       var wpx = Math.max(8, 90 * p1.s);
       ctx.fillRect(p1.x - wpx / 2, p2.y, wpx, p1.y - p2.y);
     }
+    // 远处烟柱：缓慢上升扩散
+    for (var si = 0; si < 4; si++) {
+      var sang = si * Math.PI * 0.5 + 0.5;
+      var swx = Math.cos(sang) * 1050, swz = Math.sin(sang) * 1050;
+      for (var pi = 0; pi < 6; pi++) {
+        var age = ((time * 0.055 + pi * 0.17 + si * 0.09) % 1);
+        var sp = projectV(swx + age * 60, -(40 + age * 330), swz, cam, vp);
+        if (sp.depth < 120) continue;
+        var sr = (16 + age * 62) * sp.s;
+        ctx.fillStyle = 'rgba(96,84,104,' + ((1 - age) * 0.12) + ')';
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sr, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 远处照明灯塔：环绕场地，增强纵深与参照物
+    for (var wi = 0; wi < 12; wi++) {
+      var wang = wi * Math.PI / 6 + 0.26;
+      var wx = Math.cos(wang) * 1420, wz = Math.sin(wang) * 1420;
+      var bp = projectV(wx, 0, wz, cam, vp);
+      var tp = projectV(wx, -300, wz, cam, vp);
+      if (bp.depth < 220 || tp.depth < 220) continue;
+      if (tp.x < vp.x - 40 || tp.x > vp.x + vp.w + 40) continue;
+      var twh = bp.y - tp.y;
+      if (twh < 10) continue;
+      var pw = Math.max(1.4, 9 * bp.s);
+      var poleGrad = ctx.createLinearGradient(tp.x - pw, 0, tp.x + pw, 0);
+      poleGrad.addColorStop(0, 'rgba(16,16,24,.9)');
+      poleGrad.addColorStop(0.5, 'rgba(76,70,82,.92)');
+      poleGrad.addColorStop(1, 'rgba(22,20,30,.9)');
+      ctx.fillStyle = poleGrad;
+      ctx.fillRect(tp.x - pw / 2, tp.y, pw, twh);
+      var barW = Math.max(10, 66 * bp.s);
+      ctx.fillStyle = 'rgba(34,32,44,.95)';
+      ctx.fillRect(tp.x - barW / 2, tp.y, barW, Math.max(2, 4 * bp.s));
+      for (var li = -1; li <= 1; li++) {
+        var lx = tp.x + li * barW * 0.38;
+        ctx.fillStyle = 'rgba(255,238,190,.2)';
+        ctx.beginPath(); ctx.arc(lx, tp.y + 2, Math.max(5, 17 * bp.s), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,242,205,.85)';
+        ctx.beginPath(); ctx.arc(lx, tp.y + 2, Math.max(1.2, 4 * bp.s), 0, Math.PI * 2); ctx.fill();
+      }
+      // 塔顶红色航空灯
+      var blink = 0.35 + 0.65 * Math.max(0, Math.sin(time * 2.2 + wi));
+      ctx.fillStyle = 'rgba(255,70,60,' + blink + ')';
+      ctx.beginPath(); ctx.arc(tp.x, tp.y - Math.max(2, 8 * bp.s), Math.max(1, 2.6 * bp.s), 0, Math.PI * 2); ctx.fill();
+    }
+
     ctx.restore();
   }
 
@@ -2298,9 +2353,25 @@
     ctx.translate(pr.x + (isOwn ? -96 : 0), pr.y + (isOwn ? 12 : 0));
     ctx.scale(pr.s, pr.s);
 
-    // 地面影子
-    ctx.fillStyle = 'rgba(0,0,0,.34)';
-    ctx.beginPath(); ctx.ellipse(0, 2, 32, 9, 0, 0, Math.PI * 2); ctx.fill();
+    // 地面影子：腾空时缩小变淡，落地时收紧变深
+    var air = Math.max(0, GROUND - f.y);
+    var sFade = Math.max(0.1, 1 - air / 300);
+    var sW = 30 + air * 0.07;
+    var sH = 9 + air * 0.03;
+    var sg = ctx.createRadialGradient(0, 2, 2, 0, 2, sW);
+    sg.addColorStop(0, 'rgba(0,0,0,' + (0.42 * sFade) + ')');
+    sg.addColorStop(0.62, 'rgba(0,0,0,' + (0.2 * sFade) + ')');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.ellipse(0, 2, sW, sH, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 夕阳逆光：把角色从背景中分离出来
+    var back = ctx.createRadialGradient(0, shY + 8, 6, 0, shY + 14, 74);
+    back.addColorStop(0, 'rgba(255,206,138,.12)');
+    back.addColorStop(0.65, 'rgba(255,170,96,.06)');
+    back.addColorStop(1, 'rgba(255,150,80,0)');
+    ctx.fillStyle = back;
+    ctx.beginPath(); ctx.ellipse(0, shY + 16, 58, 82, 0, 0, Math.PI * 2); ctx.fill();
 
     // 气场 / 金身 / 爆发
     if (f.meter >= 100 || f.state === 'super') {
@@ -2363,6 +2434,10 @@
     ctx.fillRect(-21, hipY - 5, 42, 9);
     ctx.fillStyle = 'hsl(' + hue + ',55%,52%)';
     ctx.fillRect(-21, hipY - 2, 42, 2);
+    // 夕阳侧轮廓光
+    ctx.strokeStyle = 'rgba(255,208,146,.22)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(18.4, shY + 8); ctx.lineTo(18.4, hipY - 4); ctx.stroke();
     // 背部纹样
     ctx.fillStyle = 'rgba(255,255,255,.14)';
     ctx.font = '900 18px "PingFang SC", system-ui, sans-serif';
@@ -2464,6 +2539,10 @@
       ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(-4, headY + 8); ctx.lineTo(4, headY + 8); ctx.stroke();
     }
+    // 头部轮廓光
+    ctx.strokeStyle = 'rgba(255,212,154,.26)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, headY, 17.5, -1.15, 0.7); ctx.stroke();
     ctx.restore();
     ctx.restore();
   }
@@ -2558,6 +2637,13 @@
     var own = battle.f[side];
     var opp = battle.f[1 - side];
     var cam = viewCamera(own, opp, side, battle);
+    // 受击震屏：只晃镜头，HUD 保持稳定
+    var shk = Math.min(16, battle.shake || 0);
+    if (shk > 0.2) {
+      cam.tx += Math.sin(now * 0.075) * shk * 0.9;
+      cam.tz += Math.cos(now * 0.061) * shk * 0.9;
+      cam.lookY += Math.sin(now * 0.09) * shk * 0.22;
+    }
     var hue = own.def.hue;
 
     ctx.save();
@@ -2572,6 +2658,16 @@
     for (var i = 0; i < order.length; i++) drawFighterV(ctx, order[i], battle, cam, vp, own);
     for (var j = 0; j < order.length; j++) drawAttackFxV(ctx, order[j], battle, cam, vp, own);
     drawFxV(ctx, battle, cam, vp);
+
+    // 轻微暗角，让视线集中在准星与对手
+    var vcx = vp.x + vp.w * 0.5, vcy = vp.y + vp.h * 0.54;
+    var vig = ctx.createRadialGradient(vcx, vcy, vp.w * 0.22, vcx, vcy, vp.w * 0.78);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(0.72, 'rgba(0,0,0,.08)');
+    vig.addColorStop(1, 'rgba(0,0,0,.36)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(vp.x, vp.y, vp.w, vp.h);
+
     drawTpsHud(ctx, own, opp, cam, vp);
 
     // 半屏标识
