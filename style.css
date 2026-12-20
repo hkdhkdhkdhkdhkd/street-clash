@@ -106,7 +106,7 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 .logo .l2 { color: var(--yellow); -webkit-text-stroke: 2px #0a0a0f; text-shadow: 6px 6px 0 rgba(255, 59, 47, .9); }
 .logo-cn { font-size: clamp(18px, 2.4vw, 28px); font-weight: 900; letter-spacing: 10px; color: #d7d4e2; margin-top: 6px; }
 .tagline { margin: 22px auto 26px; color: var(--muted); font-size: 14px; line-height: 2; }
-.title-actions { display: flex; gap: 14px; justify-content: center; align-items: center; }
+.title-actions { display: flex; gap: 14px; justify-content: center; align-items: center; flex-wrap: wrap; }
 .title-meta { margin-top: 26px; font-size: 12px; letter-spacing: 2px; color: #6c6979; }
 .title-foot { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: 3px; color: #4c4a57; }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
@@ -297,6 +297,8 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 .pick.p1 b { color: #ff8b84; }
 .pick.p2 b { color: #8fc0ff; }
 .pick.muted { color: #666374; }
+.pick .slot { display: inline-block; min-width: 52px; margin-left: 6px; padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,.12); color: #77747f; font-style: normal; font-size: 11px; text-align: center; }
+.pick .slot.filled { color: #f2f0f7; border-color: hsla(var(--h), 65%, 58%, .55); background: hsla(var(--h), 65%, 50%, .16); }
 .select-actions { display: flex; gap: 10px; align-items: center; }
 
 /* ---------------- 战斗页 ---------------- */

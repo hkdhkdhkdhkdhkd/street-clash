@@ -10,6 +10,16 @@
   var W = 1280, H = 720;
   var GROUND = 600;
 
+  // 火影角色外观：发色 / 护额 / 眼瞳 / 专属特征
+  var NINJA_LOOK = {
+    naruto: { hair: '#ffd23c', band: '#2f5fa8', eye: '#3d7fe0', whisker: true },
+    sasuke: { hair: '#252336', band: '#2f5fa8', eye: '#c0392b' },
+    haruno: { hair: '#ff9ec7', band: '#c0392b', eye: '#2f8f6a' },
+    kakashi: { hair: '#d9dde6', band: '#2f5fa8', eye: '#2b2b36', mask: true },
+    gaara: { hair: '#b93a32', band: '#2f5fa8', eye: '#7fb3a8', gourd: true },
+    hinata: { hair: '#2b2f52', band: '#2f5fa8', eye: '#efeaf8', byakugan: true }
+  };
+
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -382,6 +392,56 @@
         p.frontArm = { elbow: { x: 26, y: -108 }, hand: { x: 46, y: -128 } };
         p.backArm = { elbow: { x: -24, y: -102 }, hand: { x: -46, y: -84 } };
         p.frontLeg.knee = { x: 22, y: -56 }; p.frontLeg.foot = { x: 32, y: -64 };
+      } else if (anim === 'rasengan') {
+        // 鸣人：单手托螺旋丸前推，另一手在后支撑
+        p.crouch = true; p.crouchY = 12;
+        p.lean = 0.16;
+        p.frontArm = { elbow: { x: 34, y: -108 }, hand: { x: 62, y: -112 } };
+        p.backArm = { elbow: { x: 10, y: -100 }, hand: { x: 36, y: -116 } };
+        p.frontLeg.knee = { x: 24, y: -46 }; p.frontLeg.foot = { x: 34, y: -52 };
+        p.backLeg.knee = { x: -18, y: -36 }; p.backLeg.foot = { x: -30, y: 0 };
+      } else if (anim === 'chidori') {
+        // 佐助：侧身压低，一手后拉蓄雷，一手前指
+        p.crouch = true; p.crouchY = 8;
+        p.lean = 0.24;
+        p.frontArm = { elbow: { x: 26, y: -98 }, hand: { x: -6, y: -88 } };
+        p.backArm = { elbow: { x: -30, y: -104 }, hand: { x: 26, y: -138 } };
+        p.head.y -= 3;
+        p.frontLeg.knee = { x: 26, y: -44 }; p.frontLeg.foot = { x: 40, y: -44 };
+        p.backLeg.knee = { x: -22, y: -34 }; p.backLeg.foot = { x: -38, y: 0 };
+      } else if (anim === 'sakura') {
+        // 小樱：高举右拳蓄力，左拳护胸
+        p.crouch = false;
+        p.frontArm = { elbow: { x: 22, y: -152 }, hand: { x: 20, y: -208 } };
+        p.backArm = { elbow: { x: 8, y: -106 }, hand: { x: 30, y: -118 } };
+        p.lean = -0.1;
+        p.frontLeg.knee = { x: 22, y: -38 }; p.frontLeg.foot = { x: 30, y: 0 };
+        p.backLeg.knee = { x: -20, y: -36 }; p.backLeg.foot = { x: -30, y: 0 };
+      } else if (anim === 'raikiri') {
+        // 卡卡西：一手雷切前刺，另一手扣住手腕
+        p.crouch = true; p.crouchY = 10;
+        p.lean = 0.2;
+        p.frontArm = { elbow: { x: 34, y: -106 }, hand: { x: 74, y: -108 } };
+        p.backArm = { elbow: { x: 6, y: -102 }, hand: { x: 30, y: -104 } };
+        p.frontLeg.knee = { x: 26, y: -44 }; p.frontLeg.foot = { x: 38, y: -40 };
+        p.backLeg.knee = { x: -20, y: -34 }; p.backLeg.foot = { x: -34, y: 0 };
+      } else if (anim === 'sand') {
+        // 我爱罗：双臂平举操控砂流，身体几乎不动
+        p.crouch = false;
+        p.lean = 0.04;
+        p.frontArm = { elbow: { x: 30, y: -102 }, hand: { x: 62, y: -98 } };
+        p.backArm = { elbow: { x: 26, y: -96 }, hand: { x: 58, y: -90 } };
+        p.head.y -= 2;
+        p.frontLeg.knee = { x: 18, y: -36 }; p.frontLeg.foot = { x: 24, y: 0 };
+        p.backLeg.knee = { x: -18, y: -36 }; p.backLeg.foot = { x: -24, y: 0 };
+      } else if (anim === 'gentle') {
+        // 雏田：柔拳架势，双掌一前一后推出
+        p.crouch = true; p.crouchY = 14;
+        p.lean = 0.1;
+        p.frontArm = { elbow: { x: 26, y: -112 }, hand: { x: 52, y: -118 } };
+        p.backArm = { elbow: { x: 10, y: -100 }, hand: { x: 34, y: -86 } };
+        p.frontLeg.knee = { x: 22, y: -40 }; p.frontLeg.foot = { x: 30, y: 0 };
+        p.backLeg.knee = { x: -18, y: -36 }; p.backLeg.foot = { x: -28, y: 0 };
       } else {
         // 默认
         p.crouch = true; p.crouchY = 18;
@@ -580,6 +640,7 @@
     var hue = f.def.hue;
     var king = f.def.id === 'haokedong';
     var jamie = f.def.id === 'jamie';
+    var ninja = NINJA_LOOK[f.def.id] || null;
     var burst = f.burstT > 0;
     var suit = king ? '#f2c53d' : 'hsl(' + hue + ',55%,42%)';
     var suitDark = king ? '#6b3fa8' : 'hsl(' + hue + '45%,28%)';
@@ -746,26 +807,26 @@
     ctx.fillStyle = skin;
     ctx.beginPath(); ctx.arc(p.head.x, p.head.y, 17, 0, Math.PI * 2); ctx.fill();
     // 头发
-    ctx.fillStyle = '#17131c';
+    ctx.fillStyle = ninja ? ninja.hair : '#17131c';
     ctx.beginPath();
     ctx.arc(p.head.x, p.head.y - 4, 17, Math.PI * 1.02, Math.PI * 1.98);
     ctx.fill();
     // 头带（写实深色）
-    ctx.strokeStyle = 'hsl(' + hue + ',40%,40%)';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = ninja ? ninja.band : 'hsl(' + hue + ',40%,40%)';
+    ctx.lineWidth = ninja ? 5 : 4;
     ctx.beginPath();
     ctx.moveTo(p.head.x - 17, p.head.y - 3);
     ctx.lineTo(p.head.x + 17, p.head.y - 6);
     ctx.stroke();
     // 飘带
-    ctx.strokeStyle = 'hsl(' + hue + ',40%,40%)';
+    ctx.strokeStyle = ninja ? ninja.band : 'hsl(' + hue + ',40%,40%)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(p.head.x - 16, p.head.y - 4);
     ctx.quadraticCurveTo(p.head.x - 32, p.head.y + 2 + Math.sin(battle.t * 7) * 4, p.head.x - 40, p.head.y + 14);
     ctx.stroke();
     // 眼睛
-    ctx.fillStyle = '#0d0d12';
+    ctx.fillStyle = ninja && ninja.eye ? ninja.eye : '#0d0d12';
     ctx.fillRect(p.head.x + 7, p.head.y - 3, 4, 3);
 
     // 张嘴（吐口水 / 吞噬时）
@@ -774,6 +835,52 @@
       ctx.beginPath(); ctx.ellipse(p.head.x + 11, p.head.y + 6, 6.5, 5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.7)';
       ctx.beginPath(); ctx.ellipse(p.head.x + 13, p.head.y + 4, 4, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 火影角色特征：护额金属板 / 鸣人胡须 / 卡卡西面罩 / 我爱罗葫芦 / 白眼
+    if (ninja) {
+      ctx.fillStyle = '#b9c0cc';
+      ctx.fillRect(p.head.x - 4, p.head.y - 8, 14, 6);
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.fillRect(p.head.x - 3, p.head.y - 7, 12, 1.5);
+      ctx.strokeStyle = 'rgba(40,45,60,.75)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(p.head.x + 3, p.head.y - 5, 1.6, 0, Math.PI * 2);
+      ctx.stroke();
+      if (ninja.whisker) {
+        ctx.strokeStyle = 'rgba(90,60,30,.55)';
+        ctx.lineWidth = 1.2;
+        for (var ww = 0; ww < 3; ww++) {
+          ctx.beginPath();
+          ctx.moveTo(p.head.x + 10, p.head.y + 2 + ww * 3);
+          ctx.lineTo(p.head.x + 16, p.head.y + 1 + ww * 3);
+          ctx.stroke();
+        }
+      }
+      if (ninja.mask) {
+        ctx.fillStyle = '#2c2f39';
+        ctx.beginPath();
+        ctx.ellipse(p.head.x + 2, p.head.y + 8, 13, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (ninja.gourd) {
+        ctx.fillStyle = '#8a5a34';
+        ctx.beginPath();
+        ctx.ellipse(-30, p.shoulder.y + 28, 17, 22, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#b8825a';
+        ctx.beginPath();
+        ctx.ellipse(-30, p.shoulder.y + 12, 11, 9, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (ninja.byakugan) {
+        ctx.fillStyle = 'rgba(220,225,255,.9)';
+        ctx.fillRect(p.head.x + 6, p.head.y - 4, 7, 5);
+        ctx.strokeStyle = 'rgba(150,140,200,.8)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(p.head.x + 6, p.head.y - 4, 7, 5);
+      }
     }
 
     // 豪轲栋皮肤：王冠 + 金色发光眼 + 肩甲

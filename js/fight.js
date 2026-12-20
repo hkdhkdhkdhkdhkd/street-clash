@@ -87,8 +87,14 @@
   }
 
   function Battle(defA, defB, opts) {
-    this.opts = Object.assign({ doubleJump: true }, opts || {});
-    this.f = [makeFighter(defA, 0, 430, 1), makeFighter(defB, 1, 850, -1)];
+    this.opts = Object.assign({ doubleJump: true, teamMode: false }, opts || {});
+    var aDefs = Array.isArray(defA) ? defA.slice() : [defA];
+    var bDefs = Array.isArray(defB) ? defB.slice() : [defB];
+    this.teams = this.opts.teamMode ? [aDefs, bDefs] : null;
+    this.teamIdx = [0, 0];
+    this.swapSides = [];
+    this.swapT = 0;
+    this.f = [makeFighter(aDefs[0], 0, 430, 1), makeFighter(bDefs[0], 1, 850, -1)];
     this.round = 1;
     this.score = [0, 0];
     this.phase = 'intro';
@@ -105,7 +111,7 @@
     this.lastRound = null;
     this.t = 0;
     this.roundOverT = 0;
-    this.msg = 'ROUND 1';
+    this.msg = this.teams ? 'TEAM BATTLE' : 'ROUND 1';
   }
 
   Battle.prototype.update = function (dt, inputs) {
@@ -120,6 +126,11 @@
         this.msg = 'FIGHT!';
         this.superFlash = 0.12;
       }
+      return;
+    }
+    if (this.phase === 'swap') {
+      this.swapT -= dt;
+      if (this.swapT <= 0) this.finishSwap();
       return;
     }
     if (this.phase !== 'fight') {
@@ -195,22 +206,38 @@
     // 王从天降：升空 2 秒，可用左右键调整落点，落地范围重击
     if (f.state === 'dive') {
       f.diveT += dt;
-      f.y = -Math.min(1, f.diveT / 0.3) * 540;
+      // 修复：升空高度必须基于地面坐标（GROUND），否则落地后角色会停在 y=0 无法下地
+      var rise = Math.min(1, f.diveT / 0.32);
+      f.y = GROUND - rise * 540;
       var aimDir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
       if (aimDir) f.diveAimX = clamp(f.diveAimX + aimDir * 320 * dt, 90, 1190);
       f.x = f.diveAimX;
       if (f.diveT >= 2.0) {
         f.state = 'idle';
-        f.y = 0; f.vy = 0; f.airborne = false;
+        f.y = GROUND; f.vy = 0; f.vx = 0; f.airborne = false; f.walkV = 0;
+        f.coyote = f.coyoteTime;
         f.move = null;
         this.shake = Math.max(this.shake || 0, 16);
-        this.pops.push({ x: f.diveAimX, y: -120, vy: -40, life: 1, max: 1, text: '王从天降!', color: '#ffe08a', size: 24 });
+        this.pops.push({ x: f.diveAimX, y: GROUND - 130, vy: -40, life: 1, max: 1, text: '王从天降!', color: '#ffe08a', size: 24 });
+        // 落地扬尘
+        for (var ddi = 0; ddi < 8; ddi++) {
+          this.sparks.push({
+            x: f.diveAimX + (Math.random() - .5) * 90, y: GROUND - 2,
+            vx: (Math.random() - .5) * 260, vy: -40 - Math.random() * 90,
+            life: .5, max: .5, color: 'rgba(200,190,160,.6)', size: 5, g: 240
+          });
+        }
         if (opp.hp > 0 && opp.invuln <= 0 && Math.abs(opp.x - f.diveAimX) < 145) {
           this.hit(f, opp, { name: '王从天降', dmg: f.diveDmg, effects: ['unguard', 'stun'], hitstun: .6, kb: 240 });
         }
         if (window.SFX && window.SFX.ko) window.SFX.ko();
       }
       return;
+    }
+
+    // 兜底：非空中状态一律回到地面，避免任何技能把角色留在半空无法落地出手
+    if (!f.airborne && f.state !== 'dive' && f.state !== 'ko' && f.y !== GROUND) {
+      f.y = GROUND; f.vy = 0;
     }
 
     // 驱动恢复 / 燃烧
@@ -574,7 +601,7 @@
       f.state = 'dive';
       f.diveT = 0; f.diveAimX = f.x; f.diveDmg = sk.p * 13; f.airborne = true;
       f.move = { name: sk.n, t: 0, hasHit: true, dmg: 0, total: 2.5, effects: [], anim: 'jump', isSkill: true };
-      this.pops.push({ x: f.x, y: -80, vy: -50, life: .9, max: .9, text: '王从天降 · 瞄准落点', color: '#ffe08a', size: 16 });
+      this.pops.push({ x: f.x, y: GROUND - 300, vy: -50, life: .9, max: .9, text: '飞天 · 瞄准落点', color: '#ffe08a', size: 16 });
       return;
     } else if (kind === 'grab') {
       m.startup = .16; m.active = .09; m.recovery = .45; m.total = .7;
@@ -1215,17 +1242,97 @@
     }
   };
 
+  Battle.prototype.teamAlive = function (i) {
+    if (!this.teams) return this.f[i].hp > 0 ? 1 : 0;
+    return Math.max(0, this.teams[i].length - this.teamIdx[i] - (this.f[i].hp <= 0 ? 1 : 0));
+  };
+
   Battle.prototype.checkKO = function () {
     if (this.phase !== 'fight') return;
     var a = this.f[0], b = this.f[1];
     if (a.hp > 0 && b.hp > 0) return;
+    if (this.teams) {
+      var sides = [];
+      if (a.hp <= 0) sides.push(0);
+      if (b.hp <= 0) sides.push(1);
+      this.startTeamSwap(sides);
+      return;
+    }
     var winner = (a.hp <= 0 && b.hp <= 0) ? null : (a.hp <= 0 ? 1 : 0);
     this.endRound(winner, 'ko');
+  };
+
+  /* ---------------- 火影模式：3v3 车轮战换人 ---------------- */
+  Battle.prototype.startTeamSwap = function (sides) {
+    if (!this.teams || !sides.length) return;
+    var i, s;
+    for (i = 0; i < sides.length; i++) {
+      s = sides[i];
+      var lf = this.f[s];
+      lf.hp = 0; lf.state = 'ko'; lf.koT = 0;
+      lf.move = null; lf.parry = 0; lf.vx = 0; lf.vy = 0;
+      lf.airborne = false; lf.y = GROUND; lf.thrown = 0;
+    }
+    this.hitstop = .25;
+    this.shake = 24;
+    if (window.SFX) window.SFX.ko();
+
+    var dead = [false, false];
+    for (i = 0; i < sides.length; i++) {
+      if (this.teamIdx[sides[i]] >= this.teams[sides[i]].length - 1) dead[sides[i]] = true;
+    }
+    var decided = dead[0] || dead[1];
+    if (decided) {
+      var winner = (dead[0] && dead[1]) ? null : (dead[0] ? 1 : 0);
+      this.phase = 'matchOver';
+      this.matchWinner = winner;
+      this.lastRound = { winner: winner, kind: 'ko' };
+      if (winner != null) this.f[winner].state = 'win';
+      this.roundOverT = 0;
+      return;
+    }
+    this.phase = 'swap';
+    this.swapT = 1.5;
+    this.swapSides = sides.slice();
+    this.msg = sides.length > 1 ? '双方同时换人' : ('P' + (sides[0] + 1) + ' 换人');
+    this.roundOverT = 0;
+  };
+
+  Battle.prototype.finishSwap = function () {
+    var sides = this.swapSides || [];
+    var i, s, msg = [];
+    for (i = 0; i < sides.length; i++) {
+      s = sides[i];
+      this.teamIdx[s] = Math.min(this.teamIdx[s] + 1, this.teams[s].length - 1);
+      var def = this.teams[s][this.teamIdx[s]];
+      this.f[s] = makeFighter(def, s, s === 0 ? 430 : 850, s === 0 ? 1 : -1);
+      msg.push('P' + (s + 1) + ' 第 ' + (this.teamIdx[s] + 1) + ' 棒 · ' + def.name);
+    }
+    for (i = 0; i < 2; i++) {
+      var o = this.f[i];
+      o.state = 'idle'; o.move = null; o.hitstun = 0; o.blockstun = 0; o.stun = 0;
+      o.vx = 0; o.vy = 0; o.airborne = false; o.y = GROUND;
+    }
+    this.projectiles = [];
+    this.superFx = null;
+    this.superFlash = 0;
+    this.hitstop = 0;
+    this.swapSides = [];
+    this.time = Math.max(this.time, 25);
+    this.phase = 'intro';
+    this.phaseT = 1.3;
+    this.msg = msg.join(' / ');
+    this.roundOverT = 0;
   };
 
   Battle.prototype.timeUp = function () {
     var ra = this.f[0].hp / this.f[0].maxHp;
     var rb = this.f[1].hp / this.f[1].maxHp;
+    if (this.teams) {
+      if (Math.abs(ra - rb) < 0.001) this.startTeamSwap([0, 1]);
+      else this.startTeamSwap([ra < rb ? 0 : 1]);
+      return;
+    }
     var winner = Math.abs(ra - rb) < 0.001 ? null : (ra > rb ? 0 : 1);
     this.endRound(winner, 'time');
   };

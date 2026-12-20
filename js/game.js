@@ -34,8 +34,10 @@
 
   var S = {
     screen: 'lock',
+    mode: 'street',
     picks: [null, null],
     locked: [false, false],
+    teamPicks: [[], []],
     bans: [],
     banMode: false,
     picker: 0,
@@ -49,6 +51,7 @@
     lastPhase: '',
     lastMsg: '',
     hpShow: [100, 100],
+    hudIds: ['', ''],
     last: 0
   };
 
@@ -182,14 +185,21 @@
   function cardHTML(f) {
     var cls = 'card';
     if (f.id === 'haokedong') cls += ' is-king';
-    if (S.picks[0] === f) cls += ' is-p1';
-    if (S.picks[1] === f) cls += ' is-p2';
+    var team0 = S.teamPicks[0].indexOf(f);
+    var team1 = S.teamPicks[1].indexOf(f);
+    var inTeam = team0 >= 0 || team1 >= 0;
+    if (S.picks[0] === f || team0 >= 0) cls += ' is-p1';
+    if (S.picks[1] === f || team1 >= 0) cls += ' is-p2';
     if (isBanned(f)) cls += ' is-banned';
+    var badge;
+    if (inTeam) badge = 'P' + (team0 >= 0 ? 1 : 2);
+    else if (S.mode === 'ninja') badge = (S.picks[0] === f || S.picks[1] === f) ? '待定' : '';
+    else badge = (S.picks[1] === f && S.picks[0] !== f ? 'P2' : (S.picks[0] === f && S.picks[1] === f ? 'P1/2' : (S.picks[0] === f ? 'P1' : 'P2')));
     return '<button class="' + cls + '" style="--h:' + f.hue + '" data-id="' + f.id + '">' +
       '<span class="card-art"><span class="card-kanji">' + f.kanji + '</span></span>' +
       (f.id === 'haokedong' ? '<span class="card-king">T0</span>' : '') +
       '<span class="card-tag">' + f.tag + '</span>' +
-      '<span class="card-badge">' + (S.picks[1] === f && S.picks[0] !== f ? 'P2' : (S.picks[0] === f && S.picks[1] === f ? 'P1/2' : (S.picks[0] === f ? 'P1' : 'P2'))) + '</span>' +
+      '<span class="card-badge">' + badge + '</span>' +
       '<span class="card-name"><b>' + f.name + '</b><small>' + f.en + '</small></span>' +
       '</button>';
   }
@@ -199,6 +209,28 @@
   }
 
   function renderPicked() {
+    if (S.mode === 'ninja') {
+      var html = '';
+      for (var p = 0; p < 2; p++) {
+        html += '<span class="pick ' + (p ? 'p2' : 'p1') + '"><b>P' + (p + 1) + '</b> ';
+        for (var k = 0; k < 3; k++) {
+          var tf = S.teamPicks[p][k];
+          html += tf
+            ? '<i class="slot filled" style="--h:' + tf.hue + '">' + tf.name + '</i>'
+            : '<i class="slot">第 ' + (k + 1) + ' 位</i>';
+        }
+        html += '</span>';
+      }
+      els.picked.innerHTML = html;
+      var cur = S.picker;
+      var slotNo = Math.min(3, S.teamPicks[cur].length + 1);
+      els.pickerChip.textContent = '火影 3v3 · P' + (cur + 1) + ' 第 ' + slotNo + ' / 3 位';
+      els.pickerChip.classList.toggle('p2', cur === 1);
+      els.lock.textContent = 'P' + (cur + 1) + ' 锁定第 ' + slotNo + ' 位';
+      els.lock.disabled = !S.picks[cur];
+      renderBanRow();
+      return;
+    }
     var a = S.picks[0], b = S.picks[1];
     var txt = '';
     if (a) txt += '<span class="pick p1"><b>' + a.name + '</b> ' + a.style + '</span>';
@@ -290,6 +322,10 @@
     S.bans.push(f.id);
     if (S.picks[0] === f) S.picks[0] = null;
     if (S.picks[1] === f) S.picks[1] = null;
+    for (var p = 0; p < 2; p++) {
+      var ti = S.teamPicks[p].indexOf(f);
+      if (ti >= 0) S.teamPicks[p].splice(ti, 1);
+    }
     renderDetail(S.picks[S.picker]);
     renderGrid();
     renderPicked();
@@ -350,6 +386,10 @@
   function pick(f) {
     if (S.locked[S.picker]) return;
     if (isBanned(f)) { flashNotice('该角色已被禁用'); return; }
+    if (S.mode === 'ninja') {
+      if (S.teamPicks[0].indexOf(f) >= 0 || S.teamPicks[1].indexOf(f) >= 0) { flashNotice('该角色已在队伍中'); return; }
+      if (S.picks[1 - S.picker] === f) { flashNotice('该角色正被对手选中'); return; }
+    }
     S.picks[S.picker] = f;
     renderGrid();
     renderDetail(f);
@@ -361,6 +401,32 @@
     if (!S.picks[S.picker]) {
       els.pickerChip.classList.add('shake');
       setTimeout(function () { els.pickerChip.classList.remove('shake'); }, 400);
+      return;
+    }
+    if (S.mode === 'ninja') {
+      var p = S.picker;
+      S.teamPicks[p].push(S.picks[p]);
+      S.picks[p] = null;
+      S.banMode = false;
+      if (S.teamPicks[p].length >= 3) {
+        S.locked[p] = true;
+        if (p === 0) {
+          S.picker = 1;
+          renderGrid();
+          renderDetail(null);
+          renderPicked();
+          els.pickerChip.classList.add('flash');
+          setTimeout(function () { els.pickerChip.classList.remove('flash'); }, 500);
+        } else {
+          startBattle();
+        }
+      } else {
+        renderGrid();
+        renderDetail(null);
+        renderPicked();
+        els.pickerChip.classList.add('flash');
+        setTimeout(function () { els.pickerChip.classList.remove('flash'); }, 500);
+      }
       return;
     }
     S.locked[S.picker] = true;
@@ -380,10 +446,12 @@
   function resetSelect() {
     S.picks = [null, null];
     S.locked = [false, false];
+    S.teamPicks = [[], []];
     S.picker = 0;
     S.filter = '全部';
     S.bans = [];
     S.banMode = false;
+    S.hudIds = ['', ''];
     closeBanPwd();
     buildFilters();
     renderGrid();
@@ -409,13 +477,19 @@
   $('btn-lock').addEventListener('click', lockPick);
   $('btn-random').addEventListener('click', function () {
     if (S.locked[S.picker]) return;
-    var pool = rosterList().filter(function (f) { return !isBanned(f); });
+    var pool = rosterList().filter(function (f) {
+      if (isBanned(f)) return false;
+      if (S.mode === 'ninja' && (S.teamPicks[0].indexOf(f) >= 0 || S.teamPicks[1].indexOf(f) >= 0 || S.picks[1 - S.picker] === f)) return false;
+      return true;
+    });
     if (!pool.length) return;
     pick(pool[Math.floor(Math.random() * pool.length)]);
   });
   $('btn-reset').addEventListener('click', resetSelect);
   $('btn-ban-mode').addEventListener('click', toggleBanMode);
-  $('btn-start').addEventListener('click', function () { resetSelect(); show('select'); });
+  $('btn-start').addEventListener('click', function () { S.mode = 'street'; resetSelect(); show('select'); });
+  var ninjaStart = $('btn-start-ninja');
+  if (ninjaStart) ninjaStart.addEventListener('click', function () { S.mode = 'ninja'; resetSelect(); show('select'); });
   $('btn-back-title').addEventListener('click', function () { show('title'); });
 
   // 二段跳开关（选人页）
@@ -500,15 +574,17 @@
     document.getElementById('ctrl-' + i).innerHTML =
       '<b>P' + (i + 1) + ' ' + f.def.name + '</b>' +
       '<span>移动 ' + k.left + '/' + k.right + ' · 跳 ' + k.up + ' · 蹲 ' + k.down + '</span>' +
-      '<span>轻拳 ' + k.light + ' · 重拳 ' + k.heavy + ' · 踢 ' + k.kick + '</span>' +
+      '<span>轻拳 ' + k.light + ' · 重拳 ' + k.heavy + ' · 踢 ' + k.kick + ' · 驱动爆发 ' + k.impact + '</span>' +
       '<span>技能 ' + list + '</span>' +
-      '<span>驱动爆发 ' + k.impact + ' · 招架 ' + k.parry + ' · 冲刺 ' + k.rush + ' · 超必杀 ' + k.super + burstTxt + '</span>';
+      '<span>超必杀 ' + k.super + ' ' + f.def.super.n + ' · 招架 ' + k.parry + ' · 冲刺 ' + k.rush + burstTxt + '</span>';
   }
 
   function setupBattleHUD() {
     var b = S.battle;
+    S.ctrlSig = {};
     for (var i = 0; i < 2; i++) {
       var f = b.f[i];
+      S.hudIds[i] = f.def.id;
       $('name-' + i).textContent = f.def.name;
       $('style-' + i).textContent = f.def.style;
       $('hp-fill-' + i).style.width = '100%';
@@ -523,10 +599,13 @@
       buildSkillChips(i);
       buildCtrl(i);
     }
-    els.pips.innerHTML =
-      '<span class="pip" data-p="0"></span><span class="pip" data-p="0"></span>' +
-      '<span class="psep"></span>' +
-      '<span class="pip" data-p="1"></span><span class="pip" data-p="1"></span>';
+    var pipCount = b.teams ? 3 : 2;
+    var pipsHtml = '';
+    for (var p = 0; p < 2; p++) {
+      if (p === 1) pipsHtml += '<span class="psep"></span>';
+      for (var n = 0; n < pipCount; n++) pipsHtml += '<span class="pip" data-p="' + p + '"></span>';
+    }
+    els.pips.innerHTML = pipsHtml;
     els.overlay.classList.remove('show');
   }
 
@@ -534,6 +613,16 @@
     var b = S.battle;
     for (var i = 0; i < 2; i++) {
       var f = b.f[i];
+      // 3v3 换人后：姓名 / 技能 / 键位提示全部刷新
+      if (S.hudIds[i] !== f.def.id) {
+        S.hudIds[i] = f.def.id;
+        $('name-' + i).textContent = f.def.name;
+        $('style-' + i).textContent = f.def.style;
+        S.hpShow[i] = 100;
+        if (S.ctrlSig) S.ctrlSig[i] = null;
+        buildSkillChips(i);
+        buildCtrl(i);
+      }
       var pct = Math.max(0, f.hp / f.maxHp * 100);
       $('hp-fill-' + i).style.width = pct + '%';
       // 低血量警告
@@ -558,8 +647,19 @@
     var t = Math.ceil(b.time);
     els.timer.textContent = t < 10 ? '0' + t : String(t);
     els.timer.classList.toggle('low', b.time <= 10);
-    els.roundLabel.textContent = 'ROUND ' + b.round;
     var pipsEls = els.pips.querySelectorAll('.pip');
+    if (b.teams) {
+      els.roundLabel.textContent = 'TEAM ' + (Math.max(b.teamIdx[0], b.teamIdx[1]) + 1) + ' / ' + b.teams[0].length;
+      var alive = [b.teamAlive(0), b.teamAlive(1)];
+      var seen = [0, 0];
+      for (var pk = 0; pk < pipsEls.length; pk++) {
+        var pp = +pipsEls[pk].dataset.p;
+        var order = seen[pp]++;
+        pipsEls[pk].classList.toggle('on', order < alive[pp]);
+      }
+      return;
+    }
+    els.roundLabel.textContent = 'ROUND ' + b.round;
     var c0 = 0, c1 = 0;
     for (var k = 0; k < pipsEls.length; k++) {
       var p = +pipsEls[k].dataset.p;
@@ -570,7 +670,13 @@
   }
 
   function startBattle() {
-    S.battle = Fight.createBattle(S.picks[0], S.picks[1], { doubleJump: S.doubleJump });
+    var opts = { doubleJump: S.doubleJump };
+    if (S.mode === 'ninja') {
+      opts.teamMode = true;
+      S.battle = Fight.createBattle(S.teamPicks[0].slice(), S.teamPicks[1].slice(), opts);
+    } else {
+      S.battle = Fight.createBattle(S.picks[0], S.picks[1], opts);
+    }
     S.paused = false;
     S.overlayOpen = false;
     S.endPending = false;
@@ -580,7 +686,7 @@
     setupBattleHUD();
     updateHUD(0);
     show('battle');
-    showMsg('ROUND 1');
+    showMsg(S.mode === 'ninja' ? '3v3 TEAM BATTLE' : 'ROUND 1');
   }
 
   /* ---------------- 舞台文字 ---------------- */
@@ -642,8 +748,18 @@
   function showMatchEnd() {
     var b = S.battle;
     var w = b.matchWinner;
-    openOverlay('MATCH RESULT', 'WINNER',
-      '<b>P' + (w + 1) + ' · ' + b.f[w].def.name + '</b><br><span class="ov-score">最终比分 ' + b.score[0] + ' : ' + b.score[1] + '</span>',
+    var kicker = b.teams ? 'TEAM BATTLE RESULT' : 'MATCH RESULT';
+    var title = w == null ? 'DRAW' : 'WINNER';
+    var sub;
+    if (w == null) {
+      sub = '双方同时全队倒下<br><span class="ov-score">不分胜负</span>';
+    } else if (b.teams) {
+      var members = b.teams[w].map(function (d) { return d.name; }).join(' / ');
+      sub = '<b>P' + (w + 1) + ' 队伍获胜</b><br><span class="ov-score">' + members + '</span>';
+    } else {
+      sub = '<b>P' + (w + 1) + ' · ' + b.f[w].def.name + '</b><br><span class="ov-score">最终比分 ' + b.score[0] + ' : ' + b.score[1] + '</span>';
+    }
+    openOverlay(kicker, title, sub,
       [
         { label: '再战一场', primary: true, fn: function () { closeOverlay(); startBattle(); } },
         { label: '更换角色', fn: function () { closeOverlay(); resetSelect(); show('select'); } },
@@ -684,11 +800,18 @@
           S.lastMsg = b.msg;
           showMsg(b.msg);
         }
+        if (b.phase === 'swap' && b.msg !== S.lastMsg) {
+          S.lastMsg = b.msg;
+          showMsg(b.msg, 'ko');
+        }
         if (S.lastPhase === 'intro' && b.phase === 'fight') {
           showMsg('FIGHT!', 'fight');
           S.lastPhase = 'fight';
+        } else if (b.phase === 'intro') {
+          S.lastPhase = 'intro';
+        } else if (b.phase === 'fight') {
+          S.lastPhase = 'fight';
         }
-        if (b.phase === 'fight') S.lastPhase = 'fight';
 
         if ((b.phase === 'roundOver' || b.phase === 'matchOver') && !S.endPending) {
           S.endPending = true;

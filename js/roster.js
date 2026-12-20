@@ -527,6 +527,78 @@ window.ROSTER = [
       { n: '滑铲', c: 1, cd: 2, p: 2.4, e: ['slow', 'driveDrain', 'unguard'], d: '贴地滑铲，破防、减速并削减 1 格驱动' }
     ],
     super: { n: '世界波', p: 3.9, e: ['pierce', 'stun'], d: '超必杀 · 凌空世界波' }
+  },
+  {
+    id: 'naruto', name: '鸣人', en: 'NARUTO', style: '漩涡流忍术 · 九尾', tag: '均衡', kanji: '螺旋', hue: 30,
+    hp: 106, atk: 13, def: 10, spd: 12,
+    skills: [
+      { n: '螺旋丸', c: 1, cd: 0, p: 2.1, e: ['pierce'], d: '手中凝聚查克拉球正面推击，穿透部分防御' },
+      { n: '影分身之术', c: 0, cd: 2, p: 0, e: ['atkUp', 'counter'], d: '召出影分身协同作战，攻击提升并进入反击姿态' },
+      { n: '影分身连弹', c: 1, cd: 1, p: 1.9, e: ['multi'], d: '影分身从两侧夹击，两段连打' },
+      { n: '九尾查克拉', c: 0, cd: 2, p: 0, e: ['armor', 'regen', 'atkUp'], d: '借用九尾查克拉，减伤、回血并提升攻击' },
+      { n: '大玉螺旋丸', c: 2, cd: 3, p: 2.6, e: ['unguard', 'stun'], d: '巨型螺旋丸碾压，无视格挡并眩晕' }
+    ],
+    super: { n: '螺旋手里剑', p: 3.5, e: ['pierce', 'stun'], d: '超必杀 · 风遁螺旋手里剑，穿透并眩晕' }
+  },
+  {
+    id: 'sasuke', name: '佐助', en: 'SASUKE', style: '宇智波流忍术 · 写轮眼', tag: '速攻', kanji: '千鸟', hue: 265,
+    hp: 100, atk: 13, def: 10, spd: 13,
+    skills: [
+      { n: '千鸟', c: 1, cd: 1, p: 2.0, e: ['pierce'], d: '雷遁查克拉聚于掌中突刺，穿透部分防御' },
+      { n: '豪火球之术', c: 1, cd: 0, p: 1.8, k: 'projectile', e: ['burn'], d: '吐出巨大火球，命中后持续灼烧' },
+      { n: '狮子连弹', c: 0, cd: 1, p: 1.0, e: ['multi'], d: '空中连续踢击，两段伤害' },
+      { n: '写轮眼', c: 0, cd: 2, p: 0, e: ['counter', 'atkUp'], d: '看破对手动作，进入反击姿态并提升攻击' },
+      { n: '天照', c: 2, cd: 3, p: 2.5, e: ['unguard', 'burn'], d: '黑炎燃起，无视格挡并附加灼烧' }
+    ],
+    super: { n: '麒麟', p: 3.5, e: ['pierce', 'stun'], d: '超必杀 · 引落天雷麒麟，穿透并眩晕' }
+  },
+  {
+    id: 'haruno', name: '小樱', en: 'SAKURA', style: '怪力医疗忍术 · 百豪', tag: '重装', kanji: '怪力', hue: 335,
+    hp: 112, atk: 13, def: 12, spd: 10,
+    skills: [
+      { n: '怪力拳', c: 1, cd: 0, p: 2.2, e: ['unguard'], d: '灌入查克拉的重拳，无视格挡' },
+      { n: '樱花冲', c: 1, cd: 1, p: 1.8, e: ['pierce'], d: '压低身体向前冲拳，穿透部分防御' },
+      { n: '医疗忍术', c: 0, cd: 2, p: 0, e: ['heal', 'regen'], d: '掌仙术回复体力并持续治疗' },
+      { n: '替身术', c: 0, cd: 2, p: 0, e: ['counter', 'defUp'], d: '以替身木避开攻击，反击并强化防御' },
+      { n: '百豪·裂地拳', c: 2, cd: 3, p: 2.6, e: ['unguard', 'stun'], d: '百豪解放的一拳砸裂地面，破防并眩晕' }
+    ],
+    super: { n: '百豪·樱花冲击', p: 3.4, e: ['unguard', 'heal'], d: '超必杀 · 百豪全开连续重拳并回复体力' }
+  },
+  {
+    id: 'kakashi', name: '卡卡西', en: 'KAKASHI', style: '拷贝忍者 · 雷切', tag: '技巧', kanji: '雷切', hue: 205,
+    hp: 100, atk: 12, def: 11, spd: 12,
+    skills: [
+      { n: '雷切', c: 1, cd: 1, p: 2.1, e: ['pierce'], d: '雷遁贯穿手，穿透部分防御' },
+      { n: '水龙弹之术', c: 1, cd: 0, p: 1.8, k: 'projectile', e: ['pierce'], d: '水龙咆哮冲出，远程穿透' },
+      { n: '土流壁', c: 0, cd: 2, p: 0, e: ['shield', 'defUp'], d: '升起土墙防御，获得护盾并强化防御' },
+      { n: '写轮眼', c: 0, cd: 2, p: 0, e: ['counter', 'atkUp'], d: '复制对手动作，反击并提升攻击' },
+      { n: '瞬身雷切', c: 2, cd: 3, p: 2.4, k: 'teleport', e: ['unguard'], d: '瞬身到对手背后以雷切贯穿，无法格挡' }
+    ],
+    super: { n: '雷遁·雷兽追牙', p: 3.5, e: ['pierce', 'stun'], d: '超必杀 · 雷犬追踪撕咬，穿透并眩晕' }
+  },
+  {
+    id: 'gaara', name: '我爱罗', en: 'GAARA', style: '砂隐忍术 · 守鹤', tag: '远程', kanji: '砂', hue: 38,
+    hp: 108, atk: 12, def: 13, spd: 9,
+    skills: [
+      { n: '砂手里剑', c: 1, cd: 0, p: 1.7, k: 'projectile', e: ['pierce'], d: '砂砾凝成手里剑射出，穿透部分防御' },
+      { n: '砂缚柩', c: 1, cd: 2, p: 2.0, k: 'pull', range: 220, e: ['unguard'], d: '砂流远距离缠住对手并拉到身前，无视格挡' },
+      { n: '砂之盾', c: 0, cd: 2, p: 0, e: ['shield', 'armor', 'defUp'], d: '自动砂盾护体，获得护盾、霸体与防御强化' },
+      { n: '砂瀑送葬', c: 2, cd: 2, p: 2.4, e: ['unguard'], d: '巨量砂流压顶，无视格挡' },
+      { n: '砂分身', c: 0, cd: 2, p: 0, e: ['counter', 'defUp'], d: '砂分身诱敌，进入反击姿态并强化防御' }
+    ],
+    super: { n: '砂瀑大葬', p: 3.5, e: ['unguard', 'stun'], d: '超必杀 · 砂海吞没对手，破防并眩晕' }
+  },
+  {
+    id: 'hinata', name: '雏田', en: 'HINATA', style: '日向柔拳 · 白眼', tag: '技巧', kanji: '柔拳', hue: 250,
+    hp: 98, atk: 12, def: 10, spd: 13,
+    skills: [
+      { n: '柔拳', c: 0, cd: 0, p: 1.35, e: ['driveDrain'], d: '点穴柔拳，削减对手 1 格驱动' },
+      { n: '八卦六十四掌', c: 1, cd: 1, p: 1.1, hits: 4, e: ['multi'], d: '八卦掌连续点穴，四段伤害' },
+      { n: '白眼', c: 0, cd: 2, p: 0, e: ['atkUp', 'counter'], d: '开启白眼洞察经络，攻击提升并反击' },
+      { n: '柔拳·空掌', c: 1, cd: 2, p: 1.9, k: 'projectile', e: ['driveDrain'], d: '隔空打出柔拳掌力，削减驱动' },
+      { n: '八卦·破山击', c: 2, cd: 3, p: 2.7, e: ['unguard', 'stun'], d: '双掌全力推出，破防并眩晕' }
+    ],
+    super: { n: '八卦·六十四掌·终', p: 3.4, e: ['unguard', 'driveDrain'], d: '超必杀 · 完整八卦掌连击，破防并削驱动' }
   }
 ];
 
@@ -579,5 +651,6 @@ window.SUPER_ANIM = {
   makoto: 'makoto', deejay: 'deejay', hawk: 'hawk', feilong: 'hadouken',
   adon: 'adon', nash: 'sonic', urien: 'urien', elena: 'elena',
   luke: 'luke', jamie: 'jamie', yuxiangwei: 'stink', zhengguyuan: 'bone', haokedong: 'king',
-  shenjishuai: 'elbow', zouyuetian: 'toad', weidaishushu: 'belly', zhangyichen: 'soccer'
+  shenjishuai: 'elbow', zouyuetian: 'toad', weidaishushu: 'belly', zhangyichen: 'soccer',
+  naruto: 'rasengan', sasuke: 'chidori', haruno: 'sakura', kakashi: 'raikiri', gaara: 'sand', hinata: 'gentle'
 };

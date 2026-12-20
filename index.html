@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=1.9.8">
+<link rel="stylesheet" href="style.css?v=2.0.0">
 </head>
 <body>
 <div id="app">
@@ -29,16 +29,17 @@
     <div class="title-bg"></div>
     <div class="title-lines"></div>
     <div class="title-wrap">
-      <div class="kicker">REAL-TIME VERSUS · 41 FIGHTERS · SAME KEYBOARD</div>
+      <div class="kicker">REAL-TIME VERSUS · 51 FIGHTERS · SAME KEYBOARD</div>
       <h1 class="logo"><span class="l1">STREET</span><span class="l2">CLASH</span></h1>
       <div class="logo-cn">街 霸 · 实 时 对 决</div>
       <p class="tagline">同一台电脑，两名玩家实时对战。<br>移动、跳跃、拳脚、专属技能与超必杀，全部即时操作。</p>
       <div class="title-actions">
-        <button id="btn-start" class="btn btn-hero">双人对战</button>
+        <button id="btn-start" class="btn btn-hero">街霸模式 1v1</button>
+        <button id="btn-start-ninja" class="btn btn-hero">火影模式 3v3</button>
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
-      <div class="title-meta">45 名角色 · 每人 4~5 个专属技能 + 超必杀 · 豪轲栋/杰米/揍月田独有爆发形态 · 三局两胜</div>
-      <div class="version-line">V1.9.8 · 更新于 2026-12-15 22:15</div>
+      <div class="title-meta">51 名角色 · 每人 4~5 个专属技能 + 超必杀 · 街霸三局两胜 / 火影 3v3 车轮战 · 战斗中实时显示全部技能键位</div>
+      <div class="version-line">V2.0.0 · 更新于 2026-12-20 17:21</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -203,7 +204,9 @@
         <div class="rule"><b>驱动爆发</b>消耗 2 格，带霸体重击，格挡也会被破防并眩晕。</div>
         <div class="rule"><b>驱动招架</b>消耗 2 格，短时间内完全抵消一次攻击，回能量并弹开对手。</div>
         <div class="rule"><b>驱动冲刺</b>消耗 3 格，快速前冲，下一击伤害提升 40%。</div>
-        <div class="rule"><b>禁选</b>选人页可设置 P1 / P2 各禁用 0~3 名角色：先选择禁用名额，再点「进入禁用」，在角色卡上点击即可禁选或解禁。被禁角色会盖上红色「禁」字，无法被选择或随机到。</div>
+        <div class="rule"><b>火影模式 3v3</b>标题页选择「火影模式 3v3」，双方各选 3 名英雄，按选择顺序依次上场。当前英雄被击倒后自动换下一位，先被全队击败的一方落败。</div>
+        <div class="rule"><b>禁选</b>选人页点「进入禁用」后直接点角色卡即可禁用 / 解除，数量不限。被禁角色会盖上红色「禁」字，无法被选择或随机到。</div>
+        <div class="rule"><b>技能提示</b>进入战斗后，血条下方显示当前角色全部 4~5 个专属技能与按键；底部键位条列出移动、拳脚、超必杀及全部技能键位，3v3 换人后自动刷新。</div>
         <div class="rule"><b>超必杀</b>能量满 100 释放，每人独立演出。攻击、被击、格挡都会积攒能量。</div>
         <div class="rule"><b>爆发形态</b>能量满时按 T / = 消耗全部能量觉醒 12 秒：伤害 ×1.35、受伤 ×0.78、移速 +20%、技能冷却恢复 ×1.7，并进入 1 秒无敌。豪轲栋「霸者降临」、杰米「醉龙觉醒」、揍月田「蟾蜍真身」各有专属皮肤；觉醒期间第 5 技能变为瞬影过肩摔 / 醉龙过肩摔。</div>
         <div class="rule"><b>二段跳</b>选人页可开关。开启后起跳后还能在空中再跳一次，可改变方向。</div>
@@ -213,9 +216,41 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 33 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 34 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V2.0.0</b><span>2026-12-20 17:21</span><em>火影模式 3v3 · 6 名火影角色 · 飞天落地修复</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>新增 · 火影模式（3v3 车轮战）</h4><ul>
+              <li>标题页新增「火影模式 3v3」入口，与街霸模式 1v1 并存，可自由切换。</li>
+              <li>双方各选 3 名英雄（同一角色不可重复选择）：P1 依次锁定 3 位后交给 P2，P2 选满 3 位即开战。</li>
+              <li>比赛为车轮战：当前英雄被击倒后自动换上队伍中的下一位，满血入场；先损失全部 3 名英雄的一方落败。</li>
+              <li>换人时显示「P1 第 2 棒 · 鸣人」等提示，血条上方的队伍标记显示双方剩余英雄数。</li>
+              <li>时间耗尽按剩余体力比例判定，体力较低的一方失去当前英雄；双方相同则同时换人。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>新增角色 · 火影 6 人</h4><ul>
+              <li>鸣人（螺旋丸 / 影分身之术 / 影分身连弹 / 九尾查克拉 / 大玉螺旋丸 · 超必杀 螺旋手里剑）。</li>
+              <li>佐助（千鸟 / 豪火球之术 / 狮子连弹 / 写轮眼 / 天照 · 超必杀 麒麟）。</li>
+              <li>小樱（怪力拳 / 樱花冲 / 医疗忍术 / 替身术 / 百豪·裂地拳 · 超必杀 百豪·樱花冲击）。</li>
+              <li>卡卡西（雷切 / 水龙弹之术 / 土流壁 / 写轮眼 / 瞬身雷切 · 超必杀 雷遁·雷兽追牙）。</li>
+              <li>我爱罗（砂手里剑 / 砂缚柩 / 砂之盾 / 砂瀑送葬 / 砂分身 · 超必杀 砂瀑大葬）。</li>
+              <li>雏田（柔拳 / 八卦六十四掌 / 白眼 / 柔拳·空掌 / 八卦·破山击 · 超必杀 八卦·六十四掌·终）。</li>
+              <li>数值与现有角色同梯度：体力 98~112、核心技能威力系数 1.7~2.7、超必杀 3.4~3.5，整体位于杰米与豪轲栋之间，不改变原有角色数据。</li>
+              <li>6 名角色均有独立外观（发色、护额金属板、鸣人胡须、卡卡西面罩、我爱罗砂葫芦、雏田白眼）与专属超必杀动作。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>战斗界面 · 技能与键位</h4><ul>
+              <li>战斗中血条下方实时显示当前角色全部专属技能、按键与冷却 / 驱动状态。</li>
+              <li>底部键位条补全超必杀名称与按键，并列出移动、跳跃、蹲防、轻拳、重拳、踢击、驱动爆发、招架、冲刺。</li>
+              <li>3v3 换人后，姓名、流派、技能面板与键位提示全部自动刷新为当前上场英雄。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>修复</h4><ul>
+              <li>修复飞天类技能（王从天降）落地坐标错误：旧版升空后停在画面顶部、无法落地，落地重击也打不到人。现在会正常升空、瞄准并在 2 秒后落地，落地范围重击与扬尘正常生效。</li>
+              <li>修复飞天落地后无法衔接下地重击的问题，并新增落地兜底：任何非空中状态都会回到地面，避免角色被留在半空。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V1.9.8</b><span>2026-12-15 22:15</span><em>投篮对决改为双方玩家亲自出手</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>超必杀 · 压哨绝杀（玩家控制）</h4><ul>
@@ -709,10 +744,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=1.9.8"></script>
-<script src="js/sfx.js?v=1.9.8"></script>
-<script src="js/fight.js?v=1.9.8"></script>
-<script src="js/render.js?v=1.9.8"></script>
-<script src="js/game.js?v=1.9.8"></script>
+<script src="js/roster.js?v=2.0.0"></script>
+<script src="js/sfx.js?v=2.0.0"></script>
+<script src="js/fight.js?v=2.0.0"></script>
+<script src="js/render.js?v=2.0.0"></script>
+<script src="js/game.js?v=2.0.0"></script>
 </body>
 </html>
