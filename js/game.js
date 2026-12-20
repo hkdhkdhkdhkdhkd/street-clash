@@ -175,8 +175,21 @@
     var r = els.stageWrap.getBoundingClientRect();
     if (!r.width || !r.height) return;
     var scale = Math.min(r.width / 1280, r.height / 720);
-    els.canvas.style.width = Math.round(1280 * scale) + 'px';
-    els.canvas.style.height = Math.round(720 * scale) + 'px';
+    var cw = Math.round(1280 * scale);
+    var ch = Math.round(720 * scale);
+    els.canvas.style.width = cw + 'px';
+    els.canvas.style.height = ch + 'px';
+    // 跳/蹲按钮跟随实际画布位置，避免留黑边时偏离各自半屏
+    var pad0 = document.getElementById('vpad-0');
+    var pad1 = document.getElementById('vpad-1');
+    if (pad0 && pad1) {
+      var left = (r.width - cw) / 2;
+      var bottom = Math.max(12, (r.height - ch) / 2 + 14);
+      pad0.style.left = (left + cw * 0.25) + 'px';
+      pad1.style.left = (left + cw * 0.75) + 'px';
+      pad0.style.bottom = bottom + 'px';
+      pad1.style.bottom = bottom + 'px';
+    }
   }
   window.addEventListener('resize', fitCanvas);
 
