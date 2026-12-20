@@ -770,7 +770,7 @@
     setupBattleHUD();
     updateHUD(0);
     show('battle');
-    showMsg(S.view === '3d' ? '3D 吃鸡视角 · 锁定对手' : (S.mode === 'ninja' ? '3v3 TEAM BATTLE' : 'ROUND 1'));
+    showMsg(S.view === '3d' ? '3D 第三人称视角 · 锁定对手' : (S.mode === 'ninja' ? '3v3 TEAM BATTLE' : 'ROUND 1'));
   }
 
   /* ---------------- 舞台文字 ---------------- */

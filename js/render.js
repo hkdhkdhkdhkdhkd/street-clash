@@ -1999,7 +1999,7 @@
     };
   }
 
-  // 和平精英式第三人称 HUD：准星、罗盘、目标锁定框
+  // 第三人称 HUD：准星、罗盘、目标锁定框
   function drawTpsHud(ctx, own, opp, cam, vp) {
     var cx = vp.x + vp.w * 0.5;
     var cy = vp.y + vp.h * 0.54;
@@ -2070,7 +2070,7 @@
     ctx.textAlign = 'left';
     ctx.font = '700 11px "PingFang SC", system-ui, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,.42)';
-    ctx.fillText('TPS · 越肩视角', vp.x + 14, vp.y + 54);
+    ctx.fillText('第三人称 · 越肩视角', vp.x + 14, vp.y + 54);
     ctx.restore();
   }
 
@@ -2674,7 +2674,7 @@
     ctx.font = '700 12px "PingFang SC", system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255,255,255,.4)';
-    ctx.fillText('P' + (side + 1) + ' · TPS 吃鸡视角', vp.x + 14, vp.y + vp.h - 12);
+    ctx.fillText('P' + (side + 1) + ' · 第三人称视角', vp.x + 14, vp.y + vp.h - 12);
     ctx.restore();
   }
 
