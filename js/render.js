@@ -2089,8 +2089,11 @@
     };
   }
 
-  function drawArenaV(ctx, cam, vp, hue) {
+  function drawArenaV(ctx, cam, vp, hue, now) {
     var hor = vp.y + vp.h * 0.56;
+    var time = (now || 0) / 1000;
+    // 背景随镜头转向与位移产生视差，避免像贴图一样静止
+    var pan = -cam.yaw * 150 + cam.tx * 0.52 + (cam.tz || 0) * 0.22;
     ctx.save();
     ctx.beginPath(); ctx.rect(vp.x, vp.y, vp.w, vp.h); ctx.clip();
 
@@ -2101,23 +2104,70 @@
     ctx.fillStyle = sky;
     ctx.fillRect(vp.x, vp.y, vp.w, hor - vp.y);
 
-    // 远山剪影：两层纵深，接近吃鸡地图的地平线
+    // 低垂的夕阳光晕（随视角轻微平移）
+    var sunX = vp.x + vp.w * 0.72 + pan * 0.06;
+    var sunY = vp.y + vp.h * 0.19;
+    var sun = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 150);
+    sun.addColorStop(0, 'rgba(255,232,180,.34)');
+    sun.addColorStop(0.4, 'rgba(255,190,110,.14)');
+    sun.addColorStop(1, 'rgba(255,160,70,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(sunX - 160, sunY - 160, 320, 320);
+
+    // 缓慢漂移的云层：不同层速度不同
+    for (var ci = 0; ci < 6; ci++) {
+      var span = vp.w + 420;
+      var cx0 = ((ci * 263 + time * (3.5 + ci * 1.2) + pan * (0.3 + ci * 0.07)) % span + span) % span;
+      var cxp = vp.x - 210 + cx0;
+      var cyp = vp.y + 44 + (ci * 41) % 150;
+      var cw = 90 + (ci % 3) * 46;
+      var ch = 12 + (ci % 2) * 7;
+      var ca = 0.05 + (ci % 3) * 0.018;
+      ctx.fillStyle = 'rgba(255,226,206,' + ca + ')';
+      ctx.beginPath();
+      ctx.ellipse(cxp, cyp, cw, ch, 0, 0, Math.PI * 2);
+      ctx.ellipse(cxp + cw * 0.45, cyp + 3, cw * 0.62, ch * 0.85, 0, 0, Math.PI * 2);
+      ctx.ellipse(cxp - cw * 0.5, cyp + 4, cw * 0.5, ch * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 远山剪影：三层纵深，随镜头横移
     var ridges = [
-      { h: 46, phase: 0.6, color: 'rgba(28,38,58,.82)' },
-      { h: 74, phase: 2.1, color: 'rgba(16,23,36,.92)' }
+      { h: 34, phase: 0.6, rate: 0.24, top: 'rgba(52,62,84,.58)', bottom: 'rgba(126,96,98,.16)' },
+      { h: 54, phase: 2.1, rate: 0.46, top: 'rgba(30,39,58,.74)', bottom: 'rgba(104,78,88,.2)' },
+      { h: 78, phase: 4.3, rate: 0.72, top: 'rgba(15,21,35,.92)', bottom: 'rgba(62,50,66,.34)' }
     ];
     for (var ri = 0; ri < ridges.length; ri++) {
       var rg = ridges[ri];
+      var shift = pan * rg.rate * 0.02;
       ctx.beginPath();
       ctx.moveTo(vp.x, hor);
       for (var mx = vp.x; mx <= vp.x + vp.w + 24; mx += 24) {
         var t = (mx - vp.x) / vp.w;
-        var hy = hor - rg.h * (0.42 + 0.30 * Math.sin(t * 6.3 + rg.phase) + 0.16 * Math.sin(t * 14.1 + rg.phase * 1.7));
+        var hy = hor - rg.h * (0.42 + 0.30 * Math.sin((t + shift) * 6.3 + rg.phase) + 0.16 * Math.sin((t + shift) * 14.1 + rg.phase * 1.7));
         ctx.lineTo(mx, hy);
       }
       ctx.lineTo(vp.x + vp.w, hor);
       ctx.closePath();
-      ctx.fillStyle = rg.color;
+      var rgGrad = ctx.createLinearGradient(0, hor - rg.h * 1.3, 0, hor + 4);
+      rgGrad.addColorStop(0, rg.top);
+      rgGrad.addColorStop(1, rg.bottom);
+      ctx.fillStyle = rgGrad;
+      ctx.fill();
+    }
+
+    // 地平线树线：更近的一层，移动最快
+    var treeShift = pan * 1.6;
+    ctx.fillStyle = 'rgba(8,12,20,.92)';
+    for (var tx = vp.x - 30; tx <= vp.x + vp.w + 30; tx += 9) {
+      var seed = Math.sin(tx * 0.07 + treeShift * 0.03);
+      var th = 3 + Math.abs(seed) * 10 + Math.abs(Math.sin(tx * 0.21 + treeShift * 0.05)) * 4;
+      var tw = 4 + Math.abs(seed) * 4;
+      ctx.beginPath();
+      ctx.moveTo(tx, hor);
+      ctx.lineTo(tx + tw / 2, hor - th);
+      ctx.lineTo(tx + tw, hor);
+      ctx.closePath();
       ctx.fill();
     }
 
@@ -2141,6 +2191,19 @@
     glow.addColorStop(1, 'hsla(' + hue + ',100%,70%,0)');
     ctx.fillStyle = glow;
     ctx.fillRect(vp.x, hor - 70, vp.w, 90);
+
+    // 地面碎石与磨损斑块：跟随世界坐标移动，强化位移感
+    for (var gi = 0; gi < 34; gi++) {
+      var wx = -980 + (gi * 173) % 1960;
+      var wz = -760 + (gi * 241) % 1520;
+      var gp = projectV(wx, 0, wz, cam, vp);
+      if (gp.depth < 80) continue;
+      var gr = Math.max(2, (5 + (gi % 4) * 4) * gp.s);
+      ctx.fillStyle = gi % 3 === 0 ? 'rgba(255,220,150,.05)' : 'rgba(0,0,0,.18)';
+      ctx.beginPath();
+      ctx.ellipse(gp.x, gp.y, gr * 1.7, gr * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // 透视地面网格
     ctx.strokeStyle = 'rgba(255,225,120,.12)';
@@ -2167,6 +2230,18 @@
     ctx.strokeStyle = 'hsla(' + hue + ',100%,70%,.4)';
     ctx.lineWidth = 2.5;
     ctx.stroke();
+
+    // 空气中的浮尘：缓慢上升，随镜头横移
+    ctx.globalCompositeOperation = 'lighter';
+    for (var di = 0; di < 12; di++) {
+      var dspan = vp.w + 40;
+      var dx = ((di * 131 + time * (7 + di % 3 * 3) + pan * 0.55) % dspan + dspan) % dspan;
+      var dyy = hor + 26 + ((di * 67 + time * (10 + di % 2 * 6)) % Math.max(40, vp.h - hor - 26));
+      var da = 0.05 + (di % 4) * 0.025;
+      ctx.fillStyle = 'rgba(255,225,170,' + da + ')';
+      ctx.beginPath(); ctx.arc(vp.x - 20 + dx, dyy, 1.2 + (di % 3) * 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
 
     // 远景剪影，增强纵深
     ctx.fillStyle = 'rgba(6,5,12,.65)';
@@ -2487,7 +2562,7 @@
 
     ctx.save();
     ctx.beginPath(); ctx.rect(vp.x, vp.y, vp.w, vp.h); ctx.clip();
-    drawArenaV(ctx, cam, vp, hue);
+    drawArenaV(ctx, cam, vp, hue, now);
 
     var order = [own, opp].sort(function (a, b) {
       var pa = projectV((a.x - 640) * 0.9, a.y - GROUND, a.z || 0, cam, vp);

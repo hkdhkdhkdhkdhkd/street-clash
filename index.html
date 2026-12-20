@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=3.2.0">
+<link rel="stylesheet" href="style.css?v=3.3.0">
 </head>
 <body>
 <div id="app">
@@ -43,7 +43,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">52 名角色 · 街霸 1v1 / 火影 3v3 · 3D 吃鸡视角（己方背身、对手正面，出拳与技能朝准星前方）/ 2D 经典横版 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V3.2.0 · 更新于 2026-12-20 21:05</div>
+      <div class="version-line">V3.3.0 · 更新于 2026-12-20 19:50</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -229,9 +229,27 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 39 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 40 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V3.3.0</b><span>2026-12-20 19:50</span><em>动态视差背景 · 云层漂移 · 地面碎石</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>背景动起来了</h4><ul>
+              <li>天空、云层、远山、树线与地面碎石全部随镜头转向和角色位移产生视差，不再像一张静止贴图。</li>
+              <li>远山改为三层纵深，越近的山体移动越快；地平线树线以更快的速度横移，形成明显的前后层次。</li>
+              <li>云层按不同速度缓慢漂移，并叠加夕阳光晕与浮尘，静止时背景也有细微流动。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>地面细节</h4><ul>
+              <li>新增随世界坐标移动的碎石、磨损斑块，前进、后退或左右环绕时能直观看到地面在脚下掠过。</li>
+              <li>保留透视网格、竞技场光环与远景建筑剪影，纵深与运动方向保持一致。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>其他</h4><ul>
+              <li>仅调整 3D 半屏背景绘制；2D 经典横版、角色数值、操作键位与命中判定均未改动。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V3.2.0</b><span>2026-12-20 21:05</span><em>TPS 背身视角 · 正面敌人 · 出拳/技能朝前</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>视角修正</h4><ul>
@@ -857,10 +875,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=3.2.0"></script>
-<script src="js/sfx.js?v=3.2.0"></script>
-<script src="js/fight.js?v=3.2.0"></script>
-<script src="js/render.js?v=3.2.0"></script>
-<script src="js/game.js?v=3.2.0"></script>
+<script src="js/roster.js?v=3.3.0"></script>
+<script src="js/sfx.js?v=3.3.0"></script>
+<script src="js/fight.js?v=3.3.0"></script>
+<script src="js/render.js?v=3.3.0"></script>
+<script src="js/game.js?v=3.3.0"></script>
 </body>
 </html>
