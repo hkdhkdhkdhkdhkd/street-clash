@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=2.0.0">
+<link rel="stylesheet" href="style.css?v=2.0.1">
 </head>
 <body>
 <div id="app">
@@ -29,7 +29,7 @@
     <div class="title-bg"></div>
     <div class="title-lines"></div>
     <div class="title-wrap">
-      <div class="kicker">REAL-TIME VERSUS · 51 FIGHTERS · SAME KEYBOARD</div>
+      <div class="kicker">REAL-TIME VERSUS · 52 FIGHTERS · SAME KEYBOARD</div>
       <h1 class="logo"><span class="l1">STREET</span><span class="l2">CLASH</span></h1>
       <div class="logo-cn">街 霸 · 实 时 对 决</div>
       <p class="tagline">同一台电脑，两名玩家实时对战。<br>移动、跳跃、拳脚、专属技能与超必杀，全部即时操作。</p>
@@ -38,8 +38,8 @@
         <button id="btn-start-ninja" class="btn btn-hero">火影模式 3v3</button>
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
-      <div class="title-meta">51 名角色 · 每人 4~5 个专属技能 + 超必杀 · 街霸三局两胜 / 火影 3v3 车轮战 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V2.0.0 · 更新于 2026-12-20 17:21</div>
+      <div class="title-meta">52 名角色 · 每人 4~5 个专属技能 + 超必杀 · 街霸三局两胜 / 火影 3v3 车轮战 · 战斗中实时显示全部技能键位</div>
+      <div class="version-line">V2.0.1 · 更新于 2026-12-20 17:50</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -216,9 +216,27 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 34 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 35 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V2.0.1</b><span>2026-12-20 17:50</span><em>大招金身保护 · 新角色带土</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>系统 · 大招受击金身</h4><ul>
+              <li>所有角色被对手超必杀命中后，在整套大招演出结束（伤害结算完成）时获得 2 秒金身：无敌，免疫所有伤害与硬直。</li>
+              <li>金身在大招最后一段命中后才生效，不会挡住大招自身的多段伤害。</li>
+              <li>金身期间角色周身显示金色光晕与光环，头顶弹出「金身 · 无敌 2s」提示，结束后自动消失。</li>
+              <li>普通超必杀与沈吉帅「压哨绝杀」投篮超必杀均适用：沈吉帅投进命中对手时，对手获得金身；对手投进（沈吉帅回血）时不触发。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>新增角色 · 带土</h4><ul>
+              <li>带土（神威 / 火遁·豪火球之术 / 写轮眼 / 木遁·树界降诞 / 求道玉 · 超必杀 神威·空间斩）。</li>
+              <li>神威为瞬移突袭、无视格挡；豪火球与求道玉为远程投射；写轮眼进入反击并提升攻击；树界降诞破防眩晕。</li>
+              <li>数值：体力 102、攻击 13、防御 10、速度 12，位于火影 6 人与杰米之间，不改变原有角色数据。</li>
+              <li>独立外观：橙色漩涡面具、单眼写轮眼、深色袍服；超必杀有专属「神威」起手姿势。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V2.0.0</b><span>2026-12-20 17:21</span><em>火影模式 3v3 · 6 名火影角色 · 飞天落地修复</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>新增 · 火影模式（3v3 车轮战）</h4><ul>
@@ -744,10 +762,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=2.0.0"></script>
-<script src="js/sfx.js?v=2.0.0"></script>
-<script src="js/fight.js?v=2.0.0"></script>
-<script src="js/render.js?v=2.0.0"></script>
-<script src="js/game.js?v=2.0.0"></script>
+<script src="js/roster.js?v=2.0.1"></script>
+<script src="js/sfx.js?v=2.0.1"></script>
+<script src="js/fight.js?v=2.0.1"></script>
+<script src="js/render.js?v=2.0.1"></script>
+<script src="js/game.js?v=2.0.1"></script>
 </body>
 </html>

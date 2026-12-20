@@ -17,7 +17,8 @@
     haruno: { hair: '#ff9ec7', band: '#c0392b', eye: '#2f8f6a' },
     kakashi: { hair: '#d9dde6', band: '#2f5fa8', eye: '#2b2b36', mask: true },
     gaara: { hair: '#b93a32', band: '#2f5fa8', eye: '#7fb3a8', gourd: true },
-    hinata: { hair: '#2b2f52', band: '#2f5fa8', eye: '#efeaf8', byakugan: true }
+    hinata: { hair: '#2b2f52', band: '#2f5fa8', eye: '#efeaf8', byakugan: true },
+    obito: { hair: '#2b2530', band: '#3a3a46', eye: '#c0392b', obitoMask: true }
   };
 
   function rr(ctx, x, y, w, h, r) {
@@ -442,6 +443,14 @@
         p.backArm = { elbow: { x: 10, y: -100 }, hand: { x: 34, y: -86 } };
         p.frontLeg.knee = { x: 22, y: -40 }; p.frontLeg.foot = { x: 30, y: 0 };
         p.backLeg.knee = { x: -18, y: -36 }; p.backLeg.foot = { x: -28, y: 0 };
+      } else if (anim === 'kamui') {
+        // 带土：一手前伸开启神威漩涡，另一手横在胸前
+        p.crouch = true; p.crouchY = 8;
+        p.lean = -0.06;
+        p.frontArm = { elbow: { x: 40, y: -120 }, hand: { x: 78, y: -126 } };
+        p.backArm = { elbow: { x: -16, y: -104 }, hand: { x: 18, y: -96 } };
+        p.frontLeg.knee = { x: 24, y: -42 }; p.frontLeg.foot = { x: 36, y: -40 };
+        p.backLeg.knee = { x: -20, y: -34 }; p.backLeg.foot = { x: -32, y: 0 };
       } else {
         // 默认
         p.crouch = true; p.crouchY = 18;
@@ -670,6 +679,20 @@
       ctx.beginPath(); ctx.ellipse(0, -86, 78 + Math.sin(battle.t * 8) * 5, 108, 0, 0, Math.PI * 2); ctx.fill();
     }
 
+    // 大招受击保护：金身光晕
+    if (f.golden > 0) {
+      var ga = 0.4 + Math.sin(battle.t * 12) * 0.12;
+      var gg = ctx.createRadialGradient(0, -92, 8, 0, -92, 86);
+      gg.addColorStop(0, 'rgba(255,224,120,' + ga + ')');
+      gg.addColorStop(0.6, 'rgba(255,196,70,' + (ga * 0.35) + ')');
+      gg.addColorStop(1, 'rgba(255,180,40,0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.ellipse(0, -92, 70 + Math.sin(battle.t * 9) * 4, 102, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,220,120,' + (0.5 + Math.sin(battle.t * 10) * 0.2) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(0, -84, 44, 92, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+
     if (f.thrown > 0) {
       var spin = (1.15 - f.thrown) * 9;
       ctx.translate(0, -84);
@@ -880,6 +903,27 @@
         ctx.strokeStyle = 'rgba(150,140,200,.8)';
         ctx.lineWidth = 1;
         ctx.strokeRect(p.head.x + 6, p.head.y - 4, 7, 5);
+      }
+      if (ninja.obitoMask) {
+        // 带土：橙色漩涡面具 + 单眼孔
+        ctx.fillStyle = '#e2872f';
+        ctx.beginPath();
+        ctx.ellipse(p.head.x, p.head.y + 1, 16, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(120,58,12,.9)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (var sa = 0; sa < Math.PI * 3.6; sa += 0.18) {
+          var sr = 1.4 + sa * 1.45;
+          var sx = p.head.x + Math.cos(sa) * sr;
+          var sy = p.head.y + 2 + Math.sin(sa) * sr;
+          if (sa === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#1c1720';
+        ctx.beginPath(); ctx.ellipse(p.head.x + 7, p.head.y - 2, 4.2, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d33a2c';
+        ctx.beginPath(); ctx.ellipse(p.head.x + 7, p.head.y - 2, 2.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
       }
     }
 

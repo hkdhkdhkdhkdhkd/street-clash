@@ -599,6 +599,18 @@ window.ROSTER = [
       { n: '八卦·破山击', c: 2, cd: 3, p: 2.7, e: ['unguard', 'stun'], d: '双掌全力推出，破防并眩晕' }
     ],
     super: { n: '八卦·六十四掌·终', p: 3.4, e: ['unguard', 'driveDrain'], d: '超必杀 · 完整八卦掌连击，破防并削驱动' }
+  },
+  {
+    id: 'obito', name: '带土', en: 'OBITO', style: '神威 · 写轮眼', tag: '技巧', kanji: '神威', hue: 14,
+    hp: 102, atk: 13, def: 10, spd: 12,
+    skills: [
+      { n: '神威', c: 1, cd: 1, p: 2.0, k: 'teleport', e: ['unguard'], d: '把自己转入神威空间并绕到对手身后突袭，无视格挡' },
+      { n: '火遁·豪火球之术', c: 1, cd: 0, p: 1.8, k: 'projectile', e: ['burn'], d: '吐出巨大火球，命中后持续灼烧' },
+      { n: '写轮眼', c: 0, cd: 2, p: 0, e: ['counter', 'atkUp'], d: '以写轮眼看破动作，进入反击姿态并提升攻击' },
+      { n: '木遁·树界降诞', c: 2, cd: 2, p: 2.3, e: ['unguard', 'stun'], d: '召唤巨木困住对手，破防并眩晕' },
+      { n: '求道玉', c: 2, cd: 3, p: 2.5, k: 'projectile', e: ['pierce'], d: '掷出黑色求道玉，穿透部分防御' }
+    ],
+    super: { n: '神威·空间斩', p: 3.5, e: ['unguard', 'stun'], d: '超必杀 · 将对手拖入神威空间斩击，破防并眩晕' }
   }
 ];
 
@@ -652,5 +664,6 @@ window.SUPER_ANIM = {
   adon: 'adon', nash: 'sonic', urien: 'urien', elena: 'elena',
   luke: 'luke', jamie: 'jamie', yuxiangwei: 'stink', zhengguyuan: 'bone', haokedong: 'king',
   shenjishuai: 'elbow', zouyuetian: 'toad', weidaishushu: 'belly', zhangyichen: 'soccer',
-  naruto: 'rasengan', sasuke: 'chidori', haruno: 'sakura', kakashi: 'raikiri', gaara: 'sand', hinata: 'gentle'
+  naruto: 'rasengan', sasuke: 'chidori', haruno: 'sakura', kakashi: 'raikiri', gaara: 'sand', hinata: 'gentle',
+  obito: 'kamui'
 };

@@ -51,7 +51,7 @@
       state: 'idle', stateT: 0, move: null,
       hitstun: 0, blockstun: 0, stun: 0, invuln: 0, armor: 0, parry: 0,
       counter: 0, rush: 0, shield: 0, atkBuff: 0, defBuff: 0, regen: 0,
-      dots: [], cds: [0, 0, 0, 0, 0], reflect: 0, slowT: 0, burstT: 0,
+      dots: [], cds: [0, 0, 0, 0, 0], reflect: 0, slowT: 0, burstT: 0, golden: 0,
       crouch: false, airborne: false, airJumps: 0, walkV: 0, thrown: 0, throwTargetX: null,
       combo: 0, comboTimer: 0, hitFlash: 0,
       animT: Math.random() * 4, walkT: 0,
@@ -69,7 +69,7 @@
     f.meter = 0; f.state = 'idle'; f.stateT = 0; f.move = null;
     f.hitstun = 0; f.blockstun = 0; f.stun = 0; f.invuln = 0; f.armor = 0; f.parry = 0;
     f.counter = 0; f.rush = 0; f.shield = 0; f.atkBuff = 0; f.defBuff = 0; f.regen = 0;
-    f.dots = []; f.cds = f.def.skills.map(function () { return 0; }); f.crouch = false; f.airborne = false;
+    f.dots = []; f.cds = f.def.skills.map(function () { return 0; }); f.crouch = false; f.airborne = false; f.golden = 0;
     f.airJumps = 0; f.walkV = 0; f.thrown = 0; f.throwTargetX = null;
     f.combo = 0; f.comboTimer = 0; f.hitFlash = 0; f.koT = 0; f.walkT = 0;
   }
@@ -198,6 +198,7 @@
     f.reflect = Math.max(0, f.reflect - dt);
     f.slowT = Math.max(0, f.slowT - dt);
     f.burstT = Math.max(0, f.burstT - dt);
+    f.golden = Math.max(0, f.golden - dt);
     f.comboTimer = Math.max(0, f.comboTimer - dt);
     f.thrown = Math.max(0, f.thrown - dt);
     if (f.comboTimer <= 0) f.combo = 0;
@@ -767,6 +768,8 @@
         att.invuln = Math.min(att.invuln, .2);
         att.y = GROUND; att.airborne = false;
         def.y = GROUND; def.airborne = false;
+        // 被大招命中（沈吉帅先投进）后给对手金身时间
+        if (s.result === 'win') this.grantGolden(def);
       }
       return;
     }
@@ -858,6 +861,21 @@
     s.gauge = 0.06; s.gdir = 1;
   };
 
+  /* 大招受击保护：被对手超必杀命中后进入金身（无敌 2 秒） */
+  Battle.prototype.grantGolden = function (f) {
+    if (!f || f.hp <= 0) return;
+    f.invuln = Math.max(f.invuln, 2.0);
+    f.golden = 2.0;
+    this.pops.push({
+      x: f.x, y: f.y - 214, vy: -46, life: 1.1, max: 1.1,
+      text: '金身 · 无敌 2s', color: '#ffd76a', size: 20
+    });
+    this.sparks.push({
+      x: f.x, y: f.y - 100, vx: 0, vy: 0, life: .6, max: .6,
+      color: 'rgba(255,214,100,.85)', size: 76, g: 0
+    });
+  };
+
   Battle.prototype.updateSuper = function (dt, inputs) {
     var s = this.superFx;
     if (s.special === 'shootout') { this.updateShootout(dt, inputs); return; }
@@ -923,6 +941,8 @@
     if (s.t >= s.dur) {
       this.superFx = null;
       if (att.state === 'super') att.state = 'idle';
+      // 大招演出结束：被命中的一方获得金身时间
+      if (s.landed) this.grantGolden(def);
     }
   };
 
@@ -1068,6 +1088,7 @@
     }
 
     this.hurt(def, dmg);
+    if (m.super && this.superFx) this.superFx.landed = true;
     def.hitstun = Math.max(def.hitstun, m.hitstun || .2);
     // 超必杀抗性：被超必杀命中时缩减受身硬直
     if (m.super && def.def.superStunResist) {
