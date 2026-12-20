@@ -1982,7 +1982,7 @@
     var dx = (opp.x - own.x) * 0.9;
     var dz = (opp.z || 0) - (own.z || 0);
     var base = Math.atan2(dx, dz);
-    var target = base + (side === 0 ? 0.34 : -0.34);
+    var target = base - 0.30;
     if (v3dYaw[side] === null) v3dYaw[side] = target;
     else {
       var diff = target - v3dYaw[side];
@@ -1992,11 +1992,86 @@
     }
     return {
       yaw: v3dYaw[side],
-      dist: 760,
-      lookY: -95,
-      tx: (own.x - 640) * 0.9 + Math.sin(base) * 220,
-      tz: (own.z || 0) + Math.cos(base) * 220
+      dist: 860,
+      lookY: -135,
+      tx: (own.x - 640) * 0.9 + Math.sin(base) * 260,
+      tz: (own.z || 0) + Math.cos(base) * 260
     };
+  }
+
+  // 和平精英式第三人称 HUD：准星、罗盘、目标锁定框
+  function drawTpsHud(ctx, own, opp, cam, vp) {
+    var cx = vp.x + vp.w * 0.5;
+    var cy = vp.y + vp.h * 0.54;
+    ctx.save();
+
+    // 罗盘
+    var bearing = ((cam.yaw * 180 / Math.PI) % 360 + 360) % 360;
+    var dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    ctx.textAlign = 'center';
+    ctx.font = '700 10px "PingFang SC", system-ui, sans-serif';
+    for (var d = -60; d <= 60; d += 15) {
+      var abs = ((bearing + d) % 360 + 360) % 360;
+      var tx = cx + d * (110 / 60);
+      var major = abs % 45 === 0;
+      ctx.strokeStyle = major ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(tx, vp.y + 18);
+      ctx.lineTo(tx, vp.y + 18 + (major ? 7 : 4));
+      ctx.stroke();
+      if (major) {
+        ctx.fillStyle = 'rgba(255,255,255,.8)';
+        ctx.fillText(dirs[Math.round(abs / 45) % 8], tx, vp.y + 38);
+      }
+    }
+    ctx.strokeStyle = 'rgba(255,225,77,.5)';
+    ctx.beginPath();
+    ctx.moveTo(cx - 1, vp.y + 16);
+    ctx.lineTo(cx - 1, vp.y + 28);
+    ctx.stroke();
+
+    // 准星
+    ctx.strokeStyle = 'rgba(255,255,255,.82)';
+    ctx.lineWidth = 1.6;
+    var gap = 7, len = 11;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - gap); ctx.lineTo(cx, cy - gap - len);
+    ctx.moveTo(cx, cy + gap); ctx.lineTo(cx, cy + gap + len);
+    ctx.moveTo(cx - gap, cy); ctx.lineTo(cx - gap - len, cy);
+    ctx.moveTo(cx + gap, cy); ctx.lineTo(cx + gap + len, cy);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,225,77,.9)';
+    ctx.beginPath(); ctx.arc(cx, cy, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.16)';
+    ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.stroke();
+
+    // 目标锁定框
+    var op = projectV((opp.x - 640) * 0.9, opp.y - GROUND - 88, opp.z || 0, cam, vp);
+    if (op.depth > 90 && op.x > vp.x + 24 && op.x < vp.x + vp.w - 24) {
+      var bw = Math.max(22, Math.min(56, 62 * op.s));
+      var bh = bw * 1.35;
+      var bx = op.x - bw / 2, by = op.y - bh / 2;
+      ctx.strokeStyle = 'rgba(255,225,77,.85)';
+      ctx.lineWidth = 1.6;
+      var c = Math.min(9, bw * 0.3);
+      ctx.beginPath();
+      ctx.moveTo(bx, by + c); ctx.lineTo(bx, by); ctx.lineTo(bx + c, by);
+      ctx.moveTo(bx + bw - c, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + c);
+      ctx.moveTo(bx, by + bh - c); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + c, by + bh);
+      ctx.moveTo(bx + bw - c, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by + bh - c);
+      ctx.stroke();
+      var md = Math.round(Math.sqrt(Math.pow(opp.x - own.x, 2) + Math.pow((opp.z || 0) - (own.z || 0), 2)) / 10);
+      ctx.font = '700 11px "PingFang SC", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,225,120,.92)';
+      ctx.fillText('锁定 ' + opp.def.name + ' · ' + md + 'm', op.x, by - 7);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.font = '700 11px "PingFang SC", system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,.42)';
+    ctx.fillText('TPS · 越肩视角', vp.x + 14, vp.y + 54);
+    ctx.restore();
   }
 
   function projectV(x, y, z, cam, vp) {
@@ -2020,11 +2095,37 @@
     ctx.beginPath(); ctx.rect(vp.x, vp.y, vp.w, vp.h); ctx.clip();
 
     var sky = ctx.createLinearGradient(0, vp.y, 0, hor);
-    sky.addColorStop(0, '#06050c');
-    sky.addColorStop(0.7, 'hsl(' + hue + ',38%,12%)');
-    sky.addColorStop(1, 'hsl(' + hue + ',42%,18%)');
+    sky.addColorStop(0, '#081226');
+    sky.addColorStop(0.55, 'hsl(' + hue + ',42%,20%)');
+    sky.addColorStop(1, 'hsl(28,48%,38%)');
     ctx.fillStyle = sky;
     ctx.fillRect(vp.x, vp.y, vp.w, hor - vp.y);
+
+    // 远山剪影：两层纵深，接近吃鸡地图的地平线
+    var ridges = [
+      { h: 46, phase: 0.6, color: 'rgba(28,38,58,.82)' },
+      { h: 74, phase: 2.1, color: 'rgba(16,23,36,.92)' }
+    ];
+    for (var ri = 0; ri < ridges.length; ri++) {
+      var rg = ridges[ri];
+      ctx.beginPath();
+      ctx.moveTo(vp.x, hor);
+      for (var mx = vp.x; mx <= vp.x + vp.w + 24; mx += 24) {
+        var t = (mx - vp.x) / vp.w;
+        var hy = hor - rg.h * (0.42 + 0.30 * Math.sin(t * 6.3 + rg.phase) + 0.16 * Math.sin(t * 14.1 + rg.phase * 1.7));
+        ctx.lineTo(mx, hy);
+      }
+      ctx.lineTo(vp.x + vp.w, hor);
+      ctx.closePath();
+      ctx.fillStyle = rg.color;
+      ctx.fill();
+    }
+
+    var haze = ctx.createLinearGradient(0, hor - 54, 0, hor + 6);
+    haze.addColorStop(0, 'rgba(255,190,120,0)');
+    haze.addColorStop(1, 'rgba(255,170,90,.16)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(vp.x, hor - 54, vp.w, 60);
 
     var floor = ctx.createLinearGradient(0, hor, 0, vp.y + vp.h);
     floor.addColorStop(0, '#221a2c');
@@ -2168,12 +2269,13 @@
     for (var i = 0; i < order.length; i++) drawFighterV(ctx, order[i], battle, cam, vp);
     for (var j = 0; j < order.length; j++) drawAttackFxV(ctx, order[j], battle, cam, vp);
     drawFxV(ctx, battle, cam, vp);
+    drawTpsHud(ctx, own, opp, cam, vp);
 
     // 半屏标识
     ctx.font = '700 12px "PingFang SC", system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255,255,255,.4)';
-    ctx.fillText('P' + (side + 1) + ' 第三人称 · 自由移动', vp.x + 14, vp.y + vp.h - 12);
+    ctx.fillText('P' + (side + 1) + ' · TPS 吃鸡视角', vp.x + 14, vp.y + vp.h - 12);
     ctx.restore();
   }
 
