@@ -35,6 +35,7 @@
   var S = {
     screen: 'lock',
     mode: 'street',
+    view: '2d',
     picks: [null, null],
     locked: [false, false],
     teamPicks: [[], []],
@@ -52,6 +53,8 @@
     lastMsg: '',
     hpShow: [100, 100],
     hudIds: ['', ''],
+    vhold: [{ up: false, down: false }, { up: false, down: false }],
+    vpress: [{ up: false, down: false }, { up: false, down: false }],
     last: 0
   };
 
@@ -131,19 +134,25 @@
   window.addEventListener('blur', function () {
     held.clear();
     pressed.clear();
+    releaseAllVpad();
   });
 
   function isHeld(arr) { for (var i = 0; i < arr.length; i++) if (held.has(arr[i])) return true; return false; }
   function wasPressed(arr) { for (var i = 0; i < arr.length; i++) if (pressed.has(arr[i])) return true; return false; }
 
-  function buildInput(map) {
+  function buildInput(map, p) {
+    var vh = S.vhold[p], vp = S.vpress[p];
+    var upHeld = isHeld(map.up) || vh.up;
+    var downHeld = isHeld(map.down) || vh.down;
+    var upPress = wasPressed(map.up) || vp.up;
+    vp.up = false; vp.down = false;
     return {
       held: {
         left: isHeld(map.left), right: isHeld(map.right),
-        up: isHeld(map.up), down: isHeld(map.down)
+        up: upHeld, down: downHeld
       },
       press: {
-        up: wasPressed(map.up),
+        up: upPress,
         light: wasPressed(map.light), heavy: wasPressed(map.heavy), kick: wasPressed(map.kick),
         impact: wasPressed(map.impact), parry: wasPressed(map.parry), rush: wasPressed(map.rush),
         super: wasPressed(map.super),
@@ -492,6 +501,55 @@
   if (ninjaStart) ninjaStart.addEventListener('click', function () { S.mode = 'ninja'; resetSelect(); show('select'); });
   $('btn-back-title').addEventListener('click', function () { show('title'); });
 
+  /* ---------------- 视角选择（2D 横版 / 3D 分屏） ---------------- */
+  var viewBtns = document.querySelectorAll('.view-btn');
+  function renderViewChoice() {
+    viewBtns.forEach(function (b) {
+      b.classList.toggle('on', b.dataset.view === S.view);
+    });
+  }
+  viewBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      S.view = b.dataset.view === '3d' ? '3d' : '2d';
+      renderViewChoice();
+      b.blur();
+    });
+  });
+  renderViewChoice();
+
+  /* ---------------- 3D 分屏：跳 / 蹲按钮 ---------------- */
+  function releaseAllVpad() {
+    for (var i = 0; i < 2; i++) {
+      S.vhold[i].up = false; S.vhold[i].down = false;
+      S.vpress[i].up = false; S.vpress[i].down = false;
+    }
+    document.querySelectorAll('.vbtn.on').forEach(function (b) { b.classList.remove('on'); });
+  }
+  document.querySelectorAll('.vpad .vbtn').forEach(function (btn) {
+    var p = +btn.dataset.p;
+    var act = btn.dataset.act;
+    btn.tabIndex = -1;
+    function down(e) {
+      e.preventDefault();
+      S.vhold[p][act] = true;
+      if (act === 'up') S.vpress[p].up = true;
+      btn.classList.add('on');
+      if (btn.setPointerCapture && e.pointerId != null) {
+        try { btn.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+      }
+    }
+    function up(e) {
+      e.preventDefault();
+      S.vhold[p][act] = false;
+      btn.classList.remove('on');
+    }
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+
   // 二段跳开关（选人页）
   var djBtn = $('btn-dj');
   function renderDoubleJump() {
@@ -566,6 +624,7 @@
   function buildCtrl(i) {
     var f = S.battle.f[i], k = KEYGUIDE[i];
     var list = f.def.skills.map(function (sk, idx) { return k.skills[idx] + ' ' + skillNameFor(f, idx); }).join(' · ');
+    var viewHint = S.view === '3d' ? '（3D：半屏底部 跳/蹲 按钮）' : '';
     var burstTxt = '';
     if (f.def.burst) {
       var st = f.burstT > 0 ? '爆发中 ' + f.burstT.toFixed(1) + 's' : f.meter >= 100 ? '爆发形态 ' + k.burst + ' 就绪' : '爆发形态 ' + k.burst + ' ' + f.def.burst.n;
@@ -573,7 +632,7 @@
     }
     document.getElementById('ctrl-' + i).innerHTML =
       '<b>P' + (i + 1) + ' ' + f.def.name + '</b>' +
-      '<span>移动 ' + k.left + '/' + k.right + ' · 跳 ' + k.up + ' · 蹲 ' + k.down + '</span>' +
+      '<span>移动 ' + k.left + '/' + k.right + ' · 跳 ' + k.up + ' · 蹲 ' + k.down + viewHint + '</span>' +
       '<span>轻拳 ' + k.light + ' · 重拳 ' + k.heavy + ' · 踢 ' + k.kick + ' · 驱动爆发 ' + k.impact + '</span>' +
       '<span>技能 ' + list + '</span>' +
       '<span>超必杀 ' + k.super + ' ' + f.def.super.n + ' · 招架 ' + k.parry + ' · 冲刺 ' + k.rush + burstTxt + '</span>';
@@ -670,7 +729,7 @@
   }
 
   function startBattle() {
-    var opts = { doubleJump: S.doubleJump };
+    var opts = { doubleJump: S.doubleJump, view3d: S.view === '3d' };
     if (S.mode === 'ninja') {
       opts.teamMode = true;
       S.battle = Fight.createBattle(S.teamPicks[0].slice(), S.teamPicks[1].slice(), opts);
@@ -682,11 +741,13 @@
     S.endPending = false;
     S.lastPhase = 'intro';
     S.lastMsg = '';
+    releaseAllVpad();
+    if (els.stageWrap) els.stageWrap.classList.toggle('view-3d', S.view === '3d');
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     setupBattleHUD();
     updateHUD(0);
     show('battle');
-    showMsg(S.mode === 'ninja' ? '3v3 TEAM BATTLE' : 'ROUND 1');
+    showMsg(S.view === '3d' ? '3D 分屏 · 镜头对准对手' : (S.mode === 'ninja' ? '3v3 TEAM BATTLE' : 'ROUND 1'));
   }
 
   /* ---------------- 舞台文字 ---------------- */
@@ -793,7 +854,7 @@
       var b = S.battle;
 
       if (!S.paused && !S.overlayOpen) {
-        b.update(dt, [buildInput(P1MAP), buildInput(P2MAP)]);
+        b.update(dt, [buildInput(P1MAP, 0), buildInput(P2MAP, 1)]);
         updateHUD(dt);
 
         if (b.phase === 'intro' && b.msg !== S.lastMsg) {

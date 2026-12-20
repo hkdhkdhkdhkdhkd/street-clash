@@ -1970,6 +1970,226 @@
     }
   }
 
+  /* ============================================================
+     3D 分屏对战视角
+     左右半屏各是一台独立相机：位于己方角色身后，默认对准对手。
+     战斗逻辑仍是原来的 2D 判定，只改变呈现方式。
+     ============================================================ */
+  function viewCamera(own) {
+    var sign = own.facing >= 0 ? 1 : -1;
+    var ownW = (own.x - 640) * 0.9;
+    return {
+      yaw: sign * (Math.PI / 2 - 0.40),
+      dist: 760,
+      lookY: -95,
+      tx: ownW + sign * 220,
+      tz: 0
+    };
+  }
+
+  function projectV(x, y, z, cam, vp) {
+    var cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw);
+    var dx = x - cam.tx, dz = z - cam.tz;
+    var rx = dx * cos - dz * sin;
+    var rz = dx * sin + dz * cos;
+    var depth = cam.dist + rz;
+    var sc = vp.k / Math.max(80, depth);
+    return {
+      x: vp.x + vp.w * 0.5 + rx * sc,
+      y: vp.y + vp.h * 0.56 + (y - cam.lookY) * sc,
+      s: sc,
+      depth: depth
+    };
+  }
+
+  function drawArenaV(ctx, cam, vp, hue) {
+    var hor = vp.y + vp.h * 0.56;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(vp.x, vp.y, vp.w, vp.h); ctx.clip();
+
+    var sky = ctx.createLinearGradient(0, vp.y, 0, hor);
+    sky.addColorStop(0, '#06050c');
+    sky.addColorStop(0.7, 'hsl(' + hue + ',38%,12%)');
+    sky.addColorStop(1, 'hsl(' + hue + ',42%,18%)');
+    ctx.fillStyle = sky;
+    ctx.fillRect(vp.x, vp.y, vp.w, hor - vp.y);
+
+    var floor = ctx.createLinearGradient(0, hor, 0, vp.y + vp.h);
+    floor.addColorStop(0, '#221a2c');
+    floor.addColorStop(0.45, '#141020');
+    floor.addColorStop(1, '#07060c');
+    ctx.fillStyle = floor;
+    ctx.fillRect(vp.x, hor, vp.w, vp.y + vp.h - hor);
+
+    // 地平线暖光
+    var glow = ctx.createLinearGradient(0, hor - 70, 0, hor + 20);
+    glow.addColorStop(0, 'hsla(' + hue + ',100%,70%,0)');
+    glow.addColorStop(0.8, 'hsla(' + hue + ',100%,70%,.16)');
+    glow.addColorStop(1, 'hsla(' + hue + ',100%,70%,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(vp.x, hor - 70, vp.w, 90);
+
+    // 透视地面网格
+    ctx.strokeStyle = 'rgba(255,225,120,.12)';
+    ctx.lineWidth = 1;
+    var gx, gz, a, b;
+    for (gx = -1600; gx <= 1600; gx += 320) {
+      a = projectV(gx, 0, -800, cam, vp);
+      b = projectV(gx, 0, 800, cam, vp);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    for (gz = -800; gz <= 800; gz += 200) {
+      a = projectV(-1600, 0, gz, cam, vp);
+      b = projectV(1600, 0, gz, cam, vp);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    // 竞技场光环
+    ctx.beginPath();
+    for (var i = 0; i <= 48; i++) {
+      var ang = (i / 48) * Math.PI * 2;
+      var p = projectV(Math.cos(ang) * 420, 0, Math.sin(ang) * 420, cam, vp);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.strokeStyle = 'hsla(' + hue + ',100%,70%,.4)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // 远景剪影，增强纵深
+    ctx.fillStyle = 'rgba(6,5,12,.65)';
+    for (var s = 0; s < 7; s++) {
+      var sx = -1500 + s * 500;
+      var p1 = projectV(sx, 0, -700, cam, vp);
+      var p2 = projectV(sx, 260 + (s % 3) * 90, -700, cam, vp);
+      var wpx = Math.max(8, 90 * p1.s);
+      ctx.fillRect(p1.x - wpx / 2, p2.y, wpx, p1.y - p2.y);
+    }
+    ctx.restore();
+  }
+
+  function drawFighterV(ctx, f, battle, cam, vp) {
+    var pr = projectV((f.x - 640) * 0.9, f.y - GROUND, 0, cam, vp);
+    if (pr.depth < 90) return pr;
+    ctx.save();
+    ctx.translate(pr.x, pr.y);
+    ctx.transform(1, 0, Math.sin(cam.yaw) * 0.16, 1, 0, 0);
+    ctx.scale(pr.s, pr.s);
+    ctx.translate(-f.x, -f.y);
+    drawFighter(ctx, f, battle);
+    ctx.restore();
+    return pr;
+  }
+
+  function drawAttackFxV(ctx, f, battle, cam, vp) {
+    var pr = projectV((f.x - 640) * 0.9, f.y - GROUND, 0, cam, vp);
+    if (pr.depth < 90) return;
+    ctx.save();
+    ctx.translate(pr.x, pr.y);
+    ctx.transform(1, 0, Math.sin(cam.yaw) * 0.16, 1, 0, 0);
+    ctx.scale(pr.s, pr.s);
+    ctx.translate(-f.x, -f.y);
+    drawAttackFx(ctx, f, battle);
+    ctx.restore();
+  }
+
+  function drawFxV(ctx, battle, cam, vp) {
+    var i;
+    for (i = 0; i < battle.projectiles.length; i++) {
+      var p = battle.projectiles[i];
+      if (p.dead) continue;
+      var pr = projectV((p.x - 640) * 0.9, p.y - GROUND, 0, cam, vp);
+      if (pr.depth < 90) continue;
+      var r = Math.max(3, p.r * pr.s);
+      var g = ctx.createRadialGradient(pr.x, pr.y, 0, pr.x, pr.y, r * 1.8);
+      g.addColorStop(0, 'hsl(' + p.hue + ',100%,90%)');
+      g.addColorStop(0.45, 'hsl(' + p.hue + ',100%,64%)');
+      g.addColorStop(1, 'hsla(' + p.hue + ',100%,55%,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, r * 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    for (i = 0; i < battle.sparks.length; i++) {
+      var s = battle.sparks[i];
+      if (s.life <= 0) continue;
+      var sp = projectV((s.x - 640) * 0.9, s.y - GROUND, 0, cam, vp);
+      if (sp.depth < 90) continue;
+      var alpha = Math.max(0, Math.min(1, s.life / Math.max(0.01, s.max)));
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, Math.max(1.5, s.size * sp.s * 0.5), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    for (i = 0; i < battle.pops.length; i++) {
+      var q = battle.pops[i];
+      if (q.life <= 0) continue;
+      var qp = projectV((q.x - 640) * 0.9, q.y - GROUND, 0, cam, vp);
+      if (qp.depth < 90) continue;
+      var qa = Math.max(0, Math.min(1, q.life / Math.max(0.01, q.max)));
+      ctx.save();
+      ctx.globalAlpha = qa;
+      ctx.fillStyle = q.color;
+      ctx.font = '900 ' + Math.max(10, q.size * qp.s) + 'px "PingFang SC", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(q.text, qp.x, qp.y);
+      ctx.restore();
+    }
+  }
+
+  function drawViewport3D(ctx, battle, side, vp, now) {
+    var own = battle.f[side];
+    var opp = battle.f[1 - side];
+    var cam = viewCamera(own);
+    var hue = own.def.hue;
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(vp.x, vp.y, vp.w, vp.h); ctx.clip();
+    drawArenaV(ctx, cam, vp, hue);
+
+    var order = [own, opp].sort(function (a, b) {
+      var pa = projectV((a.x - 640) * 0.9, a.y - GROUND, 0, cam, vp);
+      var pb = projectV((b.x - 640) * 0.9, b.y - GROUND, 0, cam, vp);
+      return pb.depth - pa.depth;
+    });
+    for (var i = 0; i < order.length; i++) drawFighterV(ctx, order[i], battle, cam, vp);
+    for (var j = 0; j < order.length; j++) drawAttackFxV(ctx, order[j], battle, cam, vp);
+    drawFxV(ctx, battle, cam, vp);
+
+    // 半屏标识
+    ctx.font = '700 12px "PingFang SC", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,.4)';
+    ctx.fillText('P' + (side + 1) + ' 视角 · 镜头对准对手', vp.x + 14, vp.y + vp.h - 12);
+    ctx.restore();
+  }
+
+  function drawGame3D(ctx, battle, now) {
+    ctx.fillStyle = '#040309';
+    ctx.fillRect(0, 0, W, H);
+    var halfW = W / 2;
+    var vp0 = { x: 0, y: 0, w: halfW, h: H, k: 900 };
+    var vp1 = { x: halfW, y: 0, w: halfW, h: H, k: 900 };
+    drawViewport3D(ctx, battle, 0, vp0, now);
+    drawViewport3D(ctx, battle, 1, vp1, now);
+
+    // 中缝
+    ctx.fillStyle = 'rgba(255,225,77,.55)';
+    ctx.fillRect(halfW - 1, 0, 2, H);
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.fillRect(halfW - 5, 0, 4, H);
+    ctx.fillRect(halfW + 1, 0, 4, H);
+
+    if (battle.superFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.85, battle.superFlash);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
   function draw(ctx, battle, now) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -1983,6 +2203,12 @@
     if (s) {
       if (s.special === 'shootout') drawShootout(ctx, battle, s);
       else drawSuper3D(ctx, battle, s);
+      return;
+    }
+
+    // 3D 分屏模式：左右半屏各自跟随一名玩家的视角
+    if (battle.opts && battle.opts.view3d) {
+      drawGame3D(ctx, battle, now);
       return;
     }
 
