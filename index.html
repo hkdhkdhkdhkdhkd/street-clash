@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=3.5.1">
+<link rel="stylesheet" href="style.css?v=3.6.0">
 </head>
 <body>
 <div id="app">
@@ -39,7 +39,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">52 名角色 · 街霸 1v1 / 火影 3v3 · 经典横版实时对战 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V3.5.1 · 更新于 2026-12-21 19:11</div>
+      <div class="version-line">V3.6.0 · 更新于 2026-12-21 19:15</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -217,9 +217,21 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 44 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 45 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V3.6.0</b><span>2026-12-21 19:15</span><em>王从天降改为最多滞空 5 秒 · 跳跃键主动下砸</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>王从天降</h4><ul>
+              <li>滞空时间由固定 2 秒改为最多 5 秒，空中可继续用左右键调整落点。</li>
+              <li>滞空期间按跳跃键立即向下重击；5 秒内未操作则自动下砸。</li>
+              <li>下砸保留快速俯冲轨迹、落点预判、落地范围伤害、眩晕与扬尘效果。</li>
+              <li>角色技能说明同步更新为新的滞空与下砸操作。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V3.5.1</b><span>2026-12-21 19:11</span><em>入口校验更新</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>入口</h4><ul>
@@ -920,10 +932,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=3.5.1"></script>
-<script src="js/sfx.js?v=3.5.1"></script>
-<script src="js/fight.js?v=3.5.1"></script>
-<script src="js/render.js?v=3.5.1"></script>
-<script src="js/game.js?v=3.5.1"></script>
+<script src="js/roster.js?v=3.6.0"></script>
+<script src="js/sfx.js?v=3.6.0"></script>
+<script src="js/fight.js?v=3.6.0"></script>
+<script src="js/render.js?v=3.6.0"></script>
+<script src="js/game.js?v=3.6.0"></script>
 </body>
 </html>

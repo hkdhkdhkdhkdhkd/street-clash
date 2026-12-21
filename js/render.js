@@ -212,9 +212,9 @@
       p.lean = 0.06;
     }
     if (f.state === 'dive') {
-      // 王从天降：先抱膝升空张臂，接近落点时并腿下压
+      // 王从天降：悬停时张臂瞄准，下砸瞬间并腿下压
       var dt2 = f.diveT || 0;
-      var press = Math.min(1, Math.max(0, (dt2 - 1.5) / 0.6));
+      var press = f.diveSlam ? Math.min(1, (f.diveSlamT || 0) / 0.12) : 0;
       p.frontArm = { elbow: { x: 18, y: -148 + 30 * press }, hand: { x: 26 + 10 * Math.sin(dt2 * 9) * (1 - press), y: -186 + 74 * press } };
       p.backArm = { elbow: { x: -18, y: -148 + 30 * press }, hand: { x: -24 - 10 * Math.sin(dt2 * 9) * (1 - press), y: -188 + 74 * press } };
       p.frontLeg = { knee: { x: 22 - 8 * press, y: -74 + 40 * press }, foot: { x: 26 - 14 * press, y: -54 + 54 * press } };

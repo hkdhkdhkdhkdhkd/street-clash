@@ -204,18 +204,12 @@
     if (f.comboTimer <= 0) f.combo = 0;
     for (var c = 0; c < f.cds.length; c++) if (f.cds[c] > 0) f.cds[c] = Math.max(0, f.cds[c] - dt * (f.burstT > 0 ? 1.7 : 1));
 
-    // 王从天降：升空 2 秒，可用左右键调整落点，落地范围重击
+    // 王从天降：最多滞空 5 秒，可用左右键调整落点；按跳跃键立即向下重击
     if (f.state === 'dive') {
       f.diveT += dt;
-      // 修复：升空高度必须基于地面坐标（GROUND），否则落地后角色会停在 y=0 无法下地
-      var rise = Math.min(1, f.diveT / 0.32);
-      f.y = GROUND - rise * 540;
-      var aimDir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
-      if (aimDir) f.diveAimX = clamp(f.diveAimX + aimDir * 320 * dt, 90, 1190);
-      f.x = f.diveAimX;
-      if (f.diveT >= 2.0) {
+      var diveLand = function () {
         f.state = 'idle';
-        f.y = GROUND; f.vy = 0; f.vx = 0; f.airborne = false; f.walkV = 0;
+        f.y = GROUND; f.vy = 0; f.vx = 0; f.airborne = false; f.walkV = 0; f.diveSlam = false;
         f.coyote = f.coyoteTime;
         f.move = null;
         this.shake = Math.max(this.shake || 0, 16);
@@ -232,6 +226,31 @@
           this.hit(f, opp, { name: '王从天降', dmg: f.diveDmg, effects: ['unguard', 'stun'], hitstun: .6, kb: 240 });
         }
         if (window.SFX && window.SFX.ko) window.SFX.ko();
+      }.bind(this);
+
+      if (f.diveSlam) {
+        // 下砸阶段：快速俯冲，落点仍可微调
+        f.diveSlamT = (f.diveSlamT || 0) + dt;
+        f.y += 3200 * dt;
+        var slamDir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
+        if (slamDir) f.diveAimX = clamp(f.diveAimX + slamDir * 220 * dt, 90, 1190);
+        f.x = f.diveAimX;
+        if (f.y >= GROUND) diveLand();
+        return;
+      }
+
+      // 升空到最高点后悬停，左右键移动落点
+      var rise = Math.min(1, f.diveT / 0.32);
+      f.y = GROUND - rise * 540;
+      var aimDir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
+      if (aimDir) f.diveAimX = clamp(f.diveAimX + aimDir * 320 * dt, 90, 1190);
+      f.x = f.diveAimX;
+      // 主动按下跳跃键，或滞空接近 5 秒（含下砸俯冲时间），进入下砸
+      if ((input.press && input.press.up) || f.diveT >= 4.8) {
+        f.diveSlam = true;
+        f.diveSlamT = 0;
+        f.vy = 3200;
+        this.pops.push({ x: f.diveAimX, y: f.y - 60, vy: -20, life: .5, max: .5, text: '下砸!', color: '#ffe08a', size: 18 });
       }
       return;
     }
@@ -601,8 +620,8 @@
       m.cloneFx = sk.n === '影分身·乱舞';
     } else if (kind === 'dive') {
       f.state = 'dive';
-      f.diveT = 0; f.diveAimX = f.x; f.diveDmg = sk.p * 13; f.airborne = true;
-      f.move = { name: sk.n, t: 0, hasHit: true, dmg: 0, total: 2.5, effects: [], anim: 'jump', isSkill: true };
+      f.diveT = 0; f.diveSlam = false; f.diveSlamT = 0; f.diveAimX = f.x; f.diveDmg = sk.p * 13; f.airborne = true;
+      f.move = { name: sk.n, t: 0, hasHit: true, dmg: 0, total: 5.4, effects: [], anim: 'jump', isSkill: true };
       this.pops.push({ x: f.x, y: GROUND - 300, vy: -50, life: .9, max: .9, text: '飞天 · 瞄准落点', color: '#ffe08a', size: 16 });
       return;
     } else if (kind === 'grab') {
