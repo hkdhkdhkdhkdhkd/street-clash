@@ -59,7 +59,7 @@
   var FILTERS = ['全部', '均衡', '速攻', '重装', '技巧', '远程'];
 
   /* ---------------- 密码锁 ---------------- */
-  var LOCK_PWD = '20130411';
+  var LOCK_PWD = '122334';
   var lockInput = '';
   function renderLock() {
     var dots = document.querySelectorAll('#lock-dots span');
