@@ -2,7 +2,7 @@
    STREET CLASH LIVE · Canvas 渲染 (V1.3.2 · 写实化)
    - 非超必杀特效改为贴近真实格斗：拳风 / 尘土 / 汗渍 / 小冲击
    - 未命中不产生任何命中火花
-   - 超必杀演出仍保持 3D 街霸6风格
+   - 超必杀演出仍保持街霸6风格立体运镜
    ========================================================== */
 (function () {
   'use strict';
@@ -41,7 +41,11 @@
     ctx.stroke();
   }
 
-  function drawStage(ctx, battle, t) {
+  // 静态舞台只绘制一次，之后整帧复用，减少每帧渐变与楼群计算
+  var stageCache = null;
+  var stageCacheReady = false;
+
+  function drawStageStatic(ctx) {
     var sky = ctx.createLinearGradient(0, 0, 0, GROUND);
     sky.addColorStop(0, '#14101c');
     sky.addColorStop(0.45, '#241a24');
@@ -95,18 +99,6 @@
     ctx.fillStyle = fl;
     ctx.fillRect(0, GROUND, W, H - GROUND);
 
-    // 地面反射：角色影子在地面的微弱倒影
-    ctx.save();
-    ctx.globalAlpha = 0.08;
-    for (var ri = 0; ri < battle.f.length; ri++) {
-      var rf = battle.f[ri];
-      ctx.fillStyle = 'hsl(' + rf.def.hue + ',60%,50%)';
-      ctx.beginPath();
-      ctx.ellipse(rf.x, GROUND + 20, 30, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-
     // 台边线
     ctx.strokeStyle = 'rgba(255,255,255,.08)';
     ctx.lineWidth = 1;
@@ -124,6 +116,33 @@
     ctx.fillStyle = 'rgba(255,230,140,.12)';
     ctx.fillRect(108, GROUND - 4, 4, 26);
     ctx.fillRect(1168, GROUND - 4, 4, 26);
+  }
+
+  function drawStage(ctx, battle) {
+    if (!stageCacheReady) {
+      stageCacheReady = true;
+      if (typeof document !== 'undefined' && document.createElement) {
+        var off = document.createElement('canvas');
+        off.width = W; off.height = H;
+        var og = off.getContext('2d');
+        drawStageStatic(og);
+        stageCache = off;
+      }
+    }
+    if (stageCache) ctx.drawImage(stageCache, 0, 0);
+    else drawStageStatic(ctx);
+
+    // 地面反射：角色影子在地面的微弱倒影
+    ctx.save();
+    ctx.globalAlpha = 0.08;
+    for (var ri = 0; ri < battle.f.length; ri++) {
+      var rf = battle.f[ri];
+      ctx.fillStyle = 'hsl(' + rf.def.hue + ',60%,50%)';
+      ctx.beginPath();
+      ctx.ellipse(rf.x, GROUND + 20, 30, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function moveExt(m) {
@@ -1580,7 +1599,7 @@
   }
 
   /* ============================================================
-     超必杀 · 街霸6风格 3D 运镜演出
+     超必杀 · 街霸6风格立体运镜演出
      阶段：
        0.00 - 0.50  闪黑开场 + 攻击者半身特写推近
        0.50 - 0.85  镜头切到双方，蓄力
@@ -1706,7 +1725,7 @@
     ctx.fillStyle = horizon;
     ctx.fillRect(0, 0, W, H);
 
-    // 3D 地面网格
+    // 立体地面网格
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     var gz, gx, p1, p2, a;
@@ -1970,739 +1989,6 @@
     }
   }
 
-  /* ============================================================
-     3D 分屏对战视角
-     左右半屏各是一台独立相机：位于己方角色身后，默认对准对手。
-     战斗逻辑仍是原来的 2D 判定，只改变呈现方式。
-     ============================================================ */
-  var v3dYaw = [null, null];
-  var v3dRef = null;
-  function viewCamera(own, opp, side, battle) {
-    if (battle !== v3dRef) { v3dRef = battle; v3dYaw = [null, null]; }
-    var dx = (opp.x - own.x) * 0.9;
-    var dz = (opp.z || 0) - (own.z || 0);
-    var base = Math.atan2(dx, dz);
-    var target = base;
-    if (v3dYaw[side] === null) v3dYaw[side] = target;
-    else {
-      var diff = target - v3dYaw[side];
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      v3dYaw[side] += diff * 0.16;
-    }
-    return {
-      yaw: v3dYaw[side],
-      dist: 860,
-      lookY: -135,
-      tx: (own.x - 640) * 0.9 + Math.sin(base) * 260,
-      tz: (own.z || 0) + Math.cos(base) * 260
-    };
-  }
-
-  // 第三人称 HUD：准星、罗盘、目标锁定框
-  function drawTpsHud(ctx, own, opp, cam, vp) {
-    var cx = vp.x + vp.w * 0.5;
-    var cy = vp.y + vp.h * 0.54;
-    ctx.save();
-
-    // 罗盘
-    var bearing = ((cam.yaw * 180 / Math.PI) % 360 + 360) % 360;
-    var dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    ctx.textAlign = 'center';
-    ctx.font = '700 10px "PingFang SC", system-ui, sans-serif';
-    for (var d = -60; d <= 60; d += 15) {
-      var abs = ((bearing + d) % 360 + 360) % 360;
-      var tx = cx + d * (110 / 60);
-      var major = abs % 45 === 0;
-      ctx.strokeStyle = major ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.28)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(tx, vp.y + 18);
-      ctx.lineTo(tx, vp.y + 18 + (major ? 7 : 4));
-      ctx.stroke();
-      if (major) {
-        ctx.fillStyle = 'rgba(255,255,255,.8)';
-        ctx.fillText(dirs[Math.round(abs / 45) % 8], tx, vp.y + 38);
-      }
-    }
-    ctx.strokeStyle = 'rgba(255,225,77,.5)';
-    ctx.beginPath();
-    ctx.moveTo(cx - 1, vp.y + 16);
-    ctx.lineTo(cx - 1, vp.y + 28);
-    ctx.stroke();
-
-    // 准星
-    ctx.strokeStyle = 'rgba(255,255,255,.82)';
-    ctx.lineWidth = 1.6;
-    var gap = 7, len = 11;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - gap); ctx.lineTo(cx, cy - gap - len);
-    ctx.moveTo(cx, cy + gap); ctx.lineTo(cx, cy + gap + len);
-    ctx.moveTo(cx - gap, cy); ctx.lineTo(cx - gap - len, cy);
-    ctx.moveTo(cx + gap, cy); ctx.lineTo(cx + gap + len, cy);
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255,225,77,.9)';
-    ctx.beginPath(); ctx.arc(cx, cy, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.16)';
-    ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.stroke();
-
-    // 目标锁定框
-    var op = projectV((opp.x - 640) * 0.9, opp.y - GROUND - 88, opp.z || 0, cam, vp);
-    if (op.depth > 90 && op.x > vp.x + 24 && op.x < vp.x + vp.w - 24) {
-      var bw = Math.max(22, Math.min(56, 62 * op.s));
-      var bh = bw * 1.35;
-      var bx = op.x - bw / 2, by = op.y - bh / 2;
-      ctx.strokeStyle = 'rgba(255,225,77,.85)';
-      ctx.lineWidth = 1.6;
-      var c = Math.min(9, bw * 0.3);
-      ctx.beginPath();
-      ctx.moveTo(bx, by + c); ctx.lineTo(bx, by); ctx.lineTo(bx + c, by);
-      ctx.moveTo(bx + bw - c, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + c);
-      ctx.moveTo(bx, by + bh - c); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + c, by + bh);
-      ctx.moveTo(bx + bw - c, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by + bh - c);
-      ctx.stroke();
-      var md = Math.round(Math.sqrt(Math.pow(opp.x - own.x, 2) + Math.pow((opp.z || 0) - (own.z || 0), 2)) / 10);
-      ctx.font = '700 11px "PingFang SC", system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(255,225,120,.92)';
-      ctx.fillText('锁定 ' + opp.def.name + ' · ' + md + 'm', op.x, by - 7);
-    }
-
-    ctx.textAlign = 'left';
-    ctx.font = '700 11px "PingFang SC", system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,.42)';
-    ctx.fillText('第三人称 · 越肩视角', vp.x + 14, vp.y + 54);
-    ctx.restore();
-  }
-
-  function projectV(x, y, z, cam, vp) {
-    var cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw);
-    var dx = x - cam.tx, dz = z - cam.tz;
-    var rx = dx * cos - dz * sin;
-    var rz = dx * sin + dz * cos;
-    var depth = cam.dist + rz;
-    var sc = vp.k / Math.max(80, depth);
-    return {
-      x: vp.x + vp.w * 0.5 + rx * sc,
-      y: vp.y + vp.h * 0.56 + (y - cam.lookY) * sc,
-      s: sc,
-      depth: depth
-    };
-  }
-
-  function drawArenaV(ctx, cam, vp, hue, now) {
-    var hor = vp.y + vp.h * 0.56;
-    var time = (now || 0) / 1000;
-    // 背景随镜头转向与位移产生视差，避免像贴图一样静止
-    var pan = -cam.yaw * 150 + cam.tx * 0.52 + (cam.tz || 0) * 0.22;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(vp.x, vp.y, vp.w, vp.h); ctx.clip();
-
-    var sky = ctx.createLinearGradient(0, vp.y, 0, hor);
-    sky.addColorStop(0, '#081226');
-    sky.addColorStop(0.55, 'hsl(' + hue + ',42%,20%)');
-    sky.addColorStop(1, 'hsl(28,48%,38%)');
-    ctx.fillStyle = sky;
-    ctx.fillRect(vp.x, vp.y, vp.w, hor - vp.y);
-
-    // 低垂的夕阳光晕（随视角轻微平移）
-    var sunX = vp.x + vp.w * 0.72 + pan * 0.06;
-    var sunY = vp.y + vp.h * 0.19;
-    var sun = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 150);
-    sun.addColorStop(0, 'rgba(255,232,180,.34)');
-    sun.addColorStop(0.4, 'rgba(255,190,110,.14)');
-    sun.addColorStop(1, 'rgba(255,160,70,0)');
-    ctx.fillStyle = sun;
-    ctx.fillRect(sunX - 160, sunY - 160, 320, 320);
-
-    // 缓慢漂移的云层：不同层速度不同
-    for (var ci = 0; ci < 6; ci++) {
-      var span = vp.w + 420;
-      var cx0 = ((ci * 263 + time * (3.5 + ci * 1.2) + pan * (0.3 + ci * 0.07)) % span + span) % span;
-      var cxp = vp.x - 210 + cx0;
-      var cyp = vp.y + 44 + (ci * 41) % 150;
-      var cw = 90 + (ci % 3) * 46;
-      var ch = 12 + (ci % 2) * 7;
-      var ca = 0.05 + (ci % 3) * 0.018;
-      ctx.fillStyle = 'rgba(255,226,206,' + ca + ')';
-      ctx.beginPath();
-      ctx.ellipse(cxp, cyp, cw, ch, 0, 0, Math.PI * 2);
-      ctx.ellipse(cxp + cw * 0.45, cyp + 3, cw * 0.62, ch * 0.85, 0, 0, Math.PI * 2);
-      ctx.ellipse(cxp - cw * 0.5, cyp + 4, cw * 0.5, ch * 0.7, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 远山剪影：三层纵深，随镜头横移
-    var ridges = [
-      { h: 34, phase: 0.6, rate: 0.24, top: 'rgba(52,62,84,.58)', bottom: 'rgba(126,96,98,.16)' },
-      { h: 54, phase: 2.1, rate: 0.46, top: 'rgba(30,39,58,.74)', bottom: 'rgba(104,78,88,.2)' },
-      { h: 78, phase: 4.3, rate: 0.72, top: 'rgba(15,21,35,.92)', bottom: 'rgba(62,50,66,.34)' }
-    ];
-    for (var ri = 0; ri < ridges.length; ri++) {
-      var rg = ridges[ri];
-      var shift = pan * rg.rate * 0.02;
-      ctx.beginPath();
-      ctx.moveTo(vp.x, hor);
-      for (var mx = vp.x; mx <= vp.x + vp.w + 24; mx += 24) {
-        var t = (mx - vp.x) / vp.w;
-        var hy = hor - rg.h * (0.42 + 0.30 * Math.sin((t + shift) * 6.3 + rg.phase) + 0.16 * Math.sin((t + shift) * 14.1 + rg.phase * 1.7));
-        ctx.lineTo(mx, hy);
-      }
-      ctx.lineTo(vp.x + vp.w, hor);
-      ctx.closePath();
-      var rgGrad = ctx.createLinearGradient(0, hor - rg.h * 1.3, 0, hor + 4);
-      rgGrad.addColorStop(0, rg.top);
-      rgGrad.addColorStop(1, rg.bottom);
-      ctx.fillStyle = rgGrad;
-      ctx.fill();
-    }
-
-    // 地平线树线：更近的一层，移动最快
-    var treeShift = pan * 1.6;
-    ctx.fillStyle = 'rgba(8,12,20,.92)';
-    for (var tx = vp.x - 30; tx <= vp.x + vp.w + 30; tx += 9) {
-      var seed = Math.sin(tx * 0.07 + treeShift * 0.03);
-      var th = 3 + Math.abs(seed) * 10 + Math.abs(Math.sin(tx * 0.21 + treeShift * 0.05)) * 4;
-      var tw = 4 + Math.abs(seed) * 4;
-      ctx.beginPath();
-      ctx.moveTo(tx, hor);
-      ctx.lineTo(tx + tw / 2, hor - th);
-      ctx.lineTo(tx + tw, hor);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    var haze = ctx.createLinearGradient(0, hor - 54, 0, hor + 6);
-    haze.addColorStop(0, 'rgba(255,190,120,0)');
-    haze.addColorStop(1, 'rgba(255,170,90,.16)');
-    ctx.fillStyle = haze;
-    ctx.fillRect(vp.x, hor - 54, vp.w, 60);
-
-    var floor = ctx.createLinearGradient(0, hor, 0, vp.y + vp.h);
-    floor.addColorStop(0, '#221a2c');
-    floor.addColorStop(0.45, '#141020');
-    floor.addColorStop(1, '#07060c');
-    ctx.fillStyle = floor;
-    ctx.fillRect(vp.x, hor, vp.w, vp.y + vp.h - hor);
-
-    // 夕阳在地面上的暖色反光
-    var bounce = ctx.createLinearGradient(0, hor, 0, hor + vp.h * 0.3);
-    bounce.addColorStop(0, 'rgba(255,152,84,.12)');
-    bounce.addColorStop(0.5, 'rgba(255,120,66,.04)');
-    bounce.addColorStop(1, 'rgba(255,110,60,0)');
-    ctx.fillStyle = bounce;
-    ctx.fillRect(vp.x, hor, vp.w, vp.h * 0.3);
-
-    // 地平线暖光
-    var glow = ctx.createLinearGradient(0, hor - 70, 0, hor + 20);
-    glow.addColorStop(0, 'hsla(' + hue + ',100%,70%,0)');
-    glow.addColorStop(0.8, 'hsla(' + hue + ',100%,70%,.16)');
-    glow.addColorStop(1, 'hsla(' + hue + ',100%,70%,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(vp.x, hor - 70, vp.w, 90);
-
-    // 地面碎石与磨损斑块：跟随世界坐标移动，强化位移感
-    for (var gi = 0; gi < 34; gi++) {
-      var wx = -980 + (gi * 173) % 1960;
-      var wz = -760 + (gi * 241) % 1520;
-      var gp = projectV(wx, 0, wz, cam, vp);
-      if (gp.depth < 80) continue;
-      var gr = Math.max(2, (5 + (gi % 4) * 4) * gp.s);
-      ctx.fillStyle = gi % 3 === 0 ? 'rgba(255,220,150,.05)' : 'rgba(0,0,0,.18)';
-      ctx.beginPath();
-      ctx.ellipse(gp.x, gp.y, gr * 1.7, gr * 0.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 透视地面网格
-    ctx.strokeStyle = 'rgba(255,225,120,.12)';
-    ctx.lineWidth = 1;
-    var gx, gz, a, b;
-    for (gx = -1600; gx <= 1600; gx += 320) {
-      a = projectV(gx, 0, -800, cam, vp);
-      b = projectV(gx, 0, 800, cam, vp);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    }
-    for (gz = -800; gz <= 800; gz += 200) {
-      a = projectV(-1600, 0, gz, cam, vp);
-      b = projectV(1600, 0, gz, cam, vp);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    }
-
-    // 竞技场光环
-    ctx.beginPath();
-    for (var i = 0; i <= 48; i++) {
-      var ang = (i / 48) * Math.PI * 2;
-      var p = projectV(Math.cos(ang) * 420, 0, Math.sin(ang) * 420, cam, vp);
-      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-    }
-    ctx.strokeStyle = 'hsla(' + hue + ',100%,70%,.4)';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // 空气中的浮尘：缓慢上升，随镜头横移
-    ctx.globalCompositeOperation = 'lighter';
-    for (var di = 0; di < 12; di++) {
-      var dspan = vp.w + 40;
-      var dx = ((di * 131 + time * (7 + di % 3 * 3) + pan * 0.55) % dspan + dspan) % dspan;
-      var dyy = hor + 26 + ((di * 67 + time * (10 + di % 2 * 6)) % Math.max(40, vp.h - hor - 26));
-      var da = 0.05 + (di % 4) * 0.025;
-      ctx.fillStyle = 'rgba(255,225,170,' + da + ')';
-      ctx.beginPath(); ctx.arc(vp.x - 20 + dx, dyy, 1.2 + (di % 3) * 0.6, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalCompositeOperation = 'source-over';
-
-    // 远景剪影，增强纵深
-    ctx.fillStyle = 'rgba(6,5,12,.65)';
-    for (var s = 0; s < 7; s++) {
-      var sx = -1500 + s * 500;
-      var p1 = projectV(sx, 0, -700, cam, vp);
-      var p2 = projectV(sx, 260 + (s % 3) * 90, -700, cam, vp);
-      var wpx = Math.max(8, 90 * p1.s);
-      ctx.fillRect(p1.x - wpx / 2, p2.y, wpx, p1.y - p2.y);
-    }
-    // 远处烟柱：缓慢上升扩散
-    for (var si = 0; si < 4; si++) {
-      var sang = si * Math.PI * 0.5 + 0.5;
-      var swx = Math.cos(sang) * 1050, swz = Math.sin(sang) * 1050;
-      for (var pi = 0; pi < 6; pi++) {
-        var age = ((time * 0.055 + pi * 0.17 + si * 0.09) % 1);
-        var sp = projectV(swx + age * 60, -(40 + age * 330), swz, cam, vp);
-        if (sp.depth < 120) continue;
-        var sr = (16 + age * 62) * sp.s;
-        ctx.fillStyle = 'rgba(96,84,104,' + ((1 - age) * 0.12) + ')';
-        ctx.beginPath(); ctx.arc(sp.x, sp.y, sr, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-
-    // 远处照明灯塔：环绕场地，增强纵深与参照物
-    for (var wi = 0; wi < 12; wi++) {
-      var wang = wi * Math.PI / 6 + 0.26;
-      var wx = Math.cos(wang) * 1420, wz = Math.sin(wang) * 1420;
-      var bp = projectV(wx, 0, wz, cam, vp);
-      var tp = projectV(wx, -300, wz, cam, vp);
-      if (bp.depth < 220 || tp.depth < 220) continue;
-      if (tp.x < vp.x - 40 || tp.x > vp.x + vp.w + 40) continue;
-      var twh = bp.y - tp.y;
-      if (twh < 10) continue;
-      var pw = Math.max(1.4, 9 * bp.s);
-      var poleGrad = ctx.createLinearGradient(tp.x - pw, 0, tp.x + pw, 0);
-      poleGrad.addColorStop(0, 'rgba(16,16,24,.9)');
-      poleGrad.addColorStop(0.5, 'rgba(76,70,82,.92)');
-      poleGrad.addColorStop(1, 'rgba(22,20,30,.9)');
-      ctx.fillStyle = poleGrad;
-      ctx.fillRect(tp.x - pw / 2, tp.y, pw, twh);
-      var barW = Math.max(10, 66 * bp.s);
-      ctx.fillStyle = 'rgba(34,32,44,.95)';
-      ctx.fillRect(tp.x - barW / 2, tp.y, barW, Math.max(2, 4 * bp.s));
-      for (var li = -1; li <= 1; li++) {
-        var lx = tp.x + li * barW * 0.38;
-        ctx.fillStyle = 'rgba(255,238,190,.2)';
-        ctx.beginPath(); ctx.arc(lx, tp.y + 2, Math.max(5, 17 * bp.s), 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,242,205,.85)';
-        ctx.beginPath(); ctx.arc(lx, tp.y + 2, Math.max(1.2, 4 * bp.s), 0, Math.PI * 2); ctx.fill();
-      }
-      // 塔顶红色航空灯
-      var blink = 0.35 + 0.65 * Math.max(0, Math.sin(time * 2.2 + wi));
-      ctx.fillStyle = 'rgba(255,70,60,' + blink + ')';
-      ctx.beginPath(); ctx.arc(tp.x, tp.y - Math.max(2, 8 * bp.s), Math.max(1, 2.6 * bp.s), 0, Math.PI * 2); ctx.fill();
-    }
-
-    ctx.restore();
-  }
-
-  function drawFighterV(ctx, f, battle, cam, vp, own) {
-    var pr = projectV((f.x - 640) * 0.9, f.y - GROUND, f.z || 0, cam, vp);
-    if (pr.depth < 90) return pr;
-    drawTpsFighter(ctx, f, battle, pr, f === own);
-    return pr;
-  }
-
-  // 3D 第三人称：己方画背身，对手画正面；出拳/踢腿朝镜头前方（准星方向）
-  function drawTpsFighter(ctx, f, battle, pr, isOwn) {
-    var hue = f.def.hue;
-    var king = f.def.id === 'haokedong';
-    var jamie = f.def.id === 'jamie';
-    var ninja = NINJA_LOOK[f.def.id] || null;
-    var burst = f.burstT > 0;
-    var suit = king ? '#f2c53d' : 'hsl(' + hue + ',55%,42%)';
-    var suitDark = king ? '#6b3fa8' : 'hsl(' + hue + ',45%,28%)';
-    var skin = king ? '#f6d3b2' : '#e6b489';
-    if (king && burst) { suit = '#fff6d2'; suitDark = '#e0a92a'; }
-    if (jamie && burst) { suit = '#2fd6a8'; suitDark = '#0d6353'; }
-    if (f.def.id === 'zouyuetian' && burst) { suit = '#4ecf6a'; suitDark = '#1d6b3a'; skin = '#c8eea0'; }
-    var hair = ninja ? ninja.hair : '#17131c';
-    var band = ninja ? ninja.band : 'hsl(' + hue + ',40%,40%)';
-
-    var t = f.animT || 0;
-    var crouch = f.crouch || f.state === 'crouch';
-    var cy = crouch ? 36 : 0;
-    var walk = f.state === 'walk' ? Math.sin(f.walkT * 12) : 0;
-    var bob = Math.sin(t * 3.4) * 2;
-    var hipY = -66 + cy + bob;
-    var shY = -112 + cy + bob * 1.2;
-    var headY = -136 + cy + bob;
-    var airborne = f.airborne || f.state === 'jump';
-    var liftL = 0, liftR = 0;
-    if (f.state === 'walk') { liftL = Math.max(0, walk) * 6; liftR = Math.max(0, -walk) * 6; }
-    var ext = 0, anim = '';
-    if (f.state === 'attack' && f.move) { ext = moveExt(f.move); anim = f.move.anim || 'punch'; }
-    var fade = Math.sin(Math.min(1, Math.max(0, ext)) * Math.PI);
-
-    ctx.save();
-    // 己方整体偏到画面左下，让出中心准星与对手
-    ctx.translate(pr.x + (isOwn ? -96 : 0), pr.y + (isOwn ? 12 : 0));
-    ctx.scale(pr.s, pr.s);
-
-    // 地面影子：腾空时缩小变淡，落地时收紧变深
-    var air = Math.max(0, GROUND - f.y);
-    var sFade = Math.max(0.1, 1 - air / 300);
-    var sW = 30 + air * 0.07;
-    var sH = 9 + air * 0.03;
-    var sg = ctx.createRadialGradient(0, 2, 2, 0, 2, sW);
-    sg.addColorStop(0, 'rgba(0,0,0,' + (0.42 * sFade) + ')');
-    sg.addColorStop(0.62, 'rgba(0,0,0,' + (0.2 * sFade) + ')');
-    sg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sg;
-    ctx.beginPath(); ctx.ellipse(0, 2, sW, sH, 0, 0, Math.PI * 2); ctx.fill();
-
-    // 夕阳逆光：把角色从背景中分离出来
-    var back = ctx.createRadialGradient(0, shY + 8, 6, 0, shY + 14, 74);
-    back.addColorStop(0, 'rgba(255,206,138,.12)');
-    back.addColorStop(0.65, 'rgba(255,170,96,.06)');
-    back.addColorStop(1, 'rgba(255,150,80,0)');
-    ctx.fillStyle = back;
-    ctx.beginPath(); ctx.ellipse(0, shY + 16, 58, 82, 0, 0, Math.PI * 2); ctx.fill();
-
-    // 气场 / 金身 / 爆发
-    if (f.meter >= 100 || f.state === 'super') {
-      var aura = ctx.createRadialGradient(0, -88, 10, 0, -88, 86);
-      aura.addColorStop(0, 'hsla(' + hue + ',100%,65%,0)');
-      aura.addColorStop(0.6, 'hsla(' + hue + ',100%,65%,.26)');
-      aura.addColorStop(1, 'hsla(' + hue + ',100%,65%,0)');
-      ctx.fillStyle = aura;
-      ctx.beginPath(); ctx.ellipse(0, -86, 66, 104, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    if (f.golden > 0) {
-      var ga = 0.32 + Math.sin(battle.t * 12) * 0.1;
-      ctx.strokeStyle = 'rgba(255,220,120,' + (ga + 0.25) + ')';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, -82, 42, 86, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-    if (burst) {
-      ctx.strokeStyle = jamie ? 'rgba(70,240,190,.55)' : 'rgba(255,232,150,.55)';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, shY + 6, 34, 12, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-
-    ctx.save();
-    if (f.state === 'hit') { ctx.translate(-3, 3); ctx.rotate(-0.06); }
-    if (f.state === 'ko') ctx.translate(0, 26);
-
-    // 双腿
-    var lk = { x: -13, y: -34 }, lf = { x: -16, y: -liftL };
-    var rk = { x: 13, y: -34 }, rf = { x: 16, y: -liftR };
-    if (airborne) {
-      lk = { x: -16, y: -54 }; lf = { x: -13, y: -46 };
-      rk = { x: 16, y: -58 }; rf = { x: 13, y: -48 };
-    }
-    if (crouch) {
-      lk = { x: -20, y: -26 }; lf = { x: -23, y: 0 };
-      rk = { x: 20, y: -26 }; rf = { x: 23, y: 0 };
-    }
-    limb(ctx, -9, hipY, lk.x, lk.y, 14, suitDark);
-    limb(ctx, lk.x, lk.y, lf.x, lf.y, 12, suitDark);
-    ctx.fillStyle = '#1b1b24';
-    ctx.beginPath(); ctx.ellipse(lf.x, lf.y - 3, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
-    limb(ctx, 9, hipY, rk.x, rk.y, 14, suit);
-    limb(ctx, rk.x, rk.y, rf.x, rf.y, 12, suit);
-    ctx.fillStyle = '#24242e';
-    ctx.beginPath(); ctx.ellipse(rf.x, rf.y - 3, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
-
-    // 躯干
-    ctx.fillStyle = suit;
-    rr(ctx, -20, shY, 40, hipY - shY + 12, 12);
-    ctx.fill();
-    // 背部/胸前中缝
-    ctx.strokeStyle = isOwn ? 'rgba(0,0,0,.32)' : 'rgba(255,255,255,.10)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, shY + 6); ctx.lineTo(0, hipY + 4); ctx.stroke();
-    // 肩线
-    ctx.strokeStyle = 'rgba(0,0,0,.20)';
-    ctx.beginPath(); ctx.moveTo(-17, shY + 8); ctx.lineTo(17, shY + 8); ctx.stroke();
-    // 腰带
-    ctx.fillStyle = '#111117';
-    ctx.fillRect(-21, hipY - 5, 42, 9);
-    ctx.fillStyle = 'hsl(' + hue + ',55%,52%)';
-    ctx.fillRect(-21, hipY - 2, 42, 2);
-    // 夕阳侧轮廓光
-    ctx.strokeStyle = 'rgba(255,208,146,.22)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(18.4, shY + 8); ctx.lineTo(18.4, hipY - 4); ctx.stroke();
-    // 背部纹样
-    ctx.fillStyle = 'rgba(255,255,255,.14)';
-    ctx.font = '900 18px "PingFang SC", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(f.def.kanji || '', 0, shY + 40);
-
-    // 手臂
-    var aw = f.state === 'walk' ? walk * 10 : Math.sin(t * 3.4) * 2;
-    var attackArm = false;
-    if (ext > 0.02 && ext < 1) {
-      if (anim === 'kick' || anim === 'multi') {
-        // 踢腿：腿朝准星方向抬起
-        limb(ctx, 9, hipY, 16, hipY - 16, 15, suit);
-        limb(ctx, 16, hipY - 16, 8, hipY - 40 - 12 * fade, 13, suit);
-        ctx.fillStyle = '#24242e';
-        ctx.beginPath(); ctx.ellipse(8, hipY - 46 - 12 * fade, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
-        attackArm = true;
-      } else if (anim === 'uppercut') {
-        limb(ctx, 12, shY + 7, 14, shY - 8, 11, suitDark);
-        limb(ctx, 14, shY - 8, 6, shY - 40, 10, skin);
-        ctx.fillStyle = skin;
-        ctx.beginPath(); ctx.arc(6, shY - 44, 8, 0, Math.PI * 2); ctx.fill();
-        attackArm = true;
-      } else if (isOwn) {
-        // 己方：拳头朝准星方向探出（画面右前方）
-        limb(ctx, 12, shY + 7, 20, shY + 2, 11, suitDark);
-        limb(ctx, 20, shY + 2, 24 + 14 * fade, shY - 10 - 6 * fade, 10, skin);
-        ctx.fillStyle = skin;
-        ctx.beginPath(); ctx.arc(24 + 14 * fade, shY - 12 - 6 * fade, 8 + 3 * fade, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,' + (0.18 * fade) + ')';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(18, shY - 4, 20 + 14 * fade, -1.2, 0.7); ctx.stroke();
-        attackArm = true;
-      } else {
-        // 对手：拳头朝镜头打来，拳头放大
-        limb(ctx, 12, shY + 7, 9, shY + 20, 11, suitDark);
-        ctx.fillStyle = skin;
-        ctx.beginPath(); ctx.arc(9, shY + 27, 8 + 6 * fade, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,' + (0.22 * fade) + ')';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(9, shY + 27, 14 + 10 * fade, 0, Math.PI * 2); ctx.stroke();
-        attackArm = true;
-      }
-    }
-    if (!attackArm || anim === 'kick' || anim === 'multi') {
-      limb(ctx, -13, shY + 7, -22, hipY - 18 + aw, 10, suitDark);
-      limb(ctx, -22, hipY - 18 + aw, -20, hipY - 2 + aw, 9, skin);
-      ctx.fillStyle = skin;
-      ctx.beginPath(); ctx.arc(-20, hipY - 2 + aw, 6, 0, Math.PI * 2); ctx.fill();
-    }
-    if (f.state === 'attack' || f.state === 'block' || f.state === 'parry') {
-      // 另一只手护在胸前/前方
-      limb(ctx, 13, shY + 7, 18, hipY - 20 - aw, 10, suitDark);
-      limb(ctx, 18, hipY - 20 - aw, 12, hipY - 6 - aw, 9, skin);
-      ctx.fillStyle = skin;
-      ctx.beginPath(); ctx.arc(12, hipY - 6 - aw, 6, 0, Math.PI * 2); ctx.fill();
-    } else {
-      limb(ctx, 13, shY + 7, 22, hipY - 18 - aw, 10, suitDark);
-      limb(ctx, 22, hipY - 18 - aw, 20, hipY - 2 - aw, 9, skin);
-      ctx.fillStyle = skin;
-      ctx.beginPath(); ctx.arc(20, hipY - 2 - aw, 6, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // 头颈
-    ctx.strokeStyle = skin;
-    ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.moveTo(0, shY + 2); ctx.lineTo(0, headY + 12); ctx.stroke();
-    if (isOwn) {
-      // 背身：只看到头发与头带
-      ctx.fillStyle = hair;
-      ctx.beginPath(); ctx.arc(0, headY, 17.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.06)';
-      ctx.beginPath(); ctx.arc(0, headY - 5, 12, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();
-      ctx.strokeStyle = band;
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(-17, headY - 3); ctx.lineTo(17, headY - 3); ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-14, headY - 2);
-      ctx.quadraticCurveTo(-27, headY + 4 + Math.sin(battle.t * 7) * 4, -34, headY + 16);
-      ctx.stroke();
-      if (king) {
-        ctx.fillStyle = '#f2c53d';
-        ctx.beginPath(); ctx.arc(0, headY - 12, 4, 0, Math.PI * 2); ctx.fill();
-      }
-    } else {
-      // 正面：头发、眼睛、嘴
-      ctx.fillStyle = skin;
-      ctx.beginPath(); ctx.arc(0, headY, 17, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = hair;
-      ctx.beginPath(); ctx.arc(0, headY - 4, 17, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
-      ctx.strokeStyle = band;
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(-17, headY - 3); ctx.lineTo(17, headY - 3); ctx.stroke();
-      ctx.fillStyle = ninja && ninja.eye ? ninja.eye : '#0d0d12';
-      ctx.fillRect(-8, headY - 2, 4, 3);
-      ctx.fillRect(4, headY - 2, 4, 3);
-      ctx.strokeStyle = 'rgba(60,30,20,.6)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(-4, headY + 8); ctx.lineTo(4, headY + 8); ctx.stroke();
-    }
-    // 头部轮廓光
-    ctx.strokeStyle = 'rgba(255,212,154,.26)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, headY, 17.5, -1.15, 0.7); ctx.stroke();
-    ctx.restore();
-    ctx.restore();
-  }
-
-  function drawAttackFxV(ctx, f, battle, cam, vp, own) {
-    if (f.state !== 'attack' || !f.move) return;
-    var ext = moveExt(f.move);
-    if (ext <= 0.03 || ext >= 1) return;
-    var fade = Math.sin(Math.min(1, ext) * Math.PI);
-    var opp = battle.f[1 - f.player];
-    var dx = opp.x - f.x, dz = (opp.z || 0) - (f.z || 0);
-    var len = Math.sqrt(dx * dx + dz * dz) || 1;
-    var ux = dx / len, uz = dz / len;
-    var anim = f.move.anim || 'punch';
-    var high = (anim === 'kick' || anim === 'multi') ? -64 : -112;
-    var reach = (f.move.range || 80) * 0.75;
-    var a = projectV((f.x - 640) * 0.9, f.y - GROUND + high, f.z || 0, cam, vp);
-    var b = projectV((f.x + ux * reach - 640) * 0.9, f.y - GROUND + high, (f.z || 0) + uz * reach, cam, vp);
-    if (a.depth < 90 || b.depth < 90) return;
-    if (f === own) { a.x -= 96; a.y += 12; }
-    var theta = Math.atan2(b.y - a.y, b.x - a.x);
-    var r = Math.max(8, 26 * b.s) * (0.6 + 0.45 * fade);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    var grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-    grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.6, 'rgba(255,245,210,' + (0.28 * fade) + ')');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = Math.max(3, 16 * b.s);
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    var g2 = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r);
-    g2.addColorStop(0, 'rgba(255,255,255,' + (0.55 * fade) + ')');
-    g2.addColorStop(0.5, 'rgba(255,230,160,' + (0.28 * fade) + ')');
-    g2.addColorStop(1, 'rgba(255,200,80,0)');
-    ctx.fillStyle = g2;
-    ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,240,180,' + (0.55 * fade) + ')';
-    ctx.lineWidth = Math.max(2, 4 * b.s);
-    ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.85, theta - Math.PI * 0.65, theta + Math.PI * 0.65); ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawFxV(ctx, battle, cam, vp) {
-    var i;
-    for (i = 0; i < battle.projectiles.length; i++) {
-      var p = battle.projectiles[i];
-      if (p.dead) continue;
-      var pr = projectV((p.x - 640) * 0.9, p.y - GROUND, p.z || 0, cam, vp);
-      if (pr.depth < 90) continue;
-      var r = Math.max(3, p.r * pr.s);
-      var g = ctx.createRadialGradient(pr.x, pr.y, 0, pr.x, pr.y, r * 1.8);
-      g.addColorStop(0, 'hsl(' + p.hue + ',100%,90%)');
-      g.addColorStop(0.45, 'hsl(' + p.hue + ',100%,64%)');
-      g.addColorStop(1, 'hsla(' + p.hue + ',100%,55%,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, r * 1.8, 0, Math.PI * 2); ctx.fill();
-    }
-
-    for (i = 0; i < battle.sparks.length; i++) {
-      var s = battle.sparks[i];
-      if (s.life <= 0) continue;
-      var sp = projectV((s.x - 640) * 0.9, s.y - GROUND, 0, cam, vp);
-      if (sp.depth < 90) continue;
-      var alpha = Math.max(0, Math.min(1, s.life / Math.max(0.01, s.max)));
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = s.color;
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y, Math.max(1.5, s.size * sp.s * 0.5), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-
-    for (i = 0; i < battle.pops.length; i++) {
-      var q = battle.pops[i];
-      if (q.life <= 0) continue;
-      var qp = projectV((q.x - 640) * 0.9, q.y - GROUND, 0, cam, vp);
-      if (qp.depth < 90) continue;
-      var qa = Math.max(0, Math.min(1, q.life / Math.max(0.01, q.max)));
-      ctx.save();
-      ctx.globalAlpha = qa;
-      ctx.fillStyle = q.color;
-      ctx.font = '900 ' + Math.max(10, q.size * qp.s) + 'px "PingFang SC", system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(q.text, qp.x, qp.y);
-      ctx.restore();
-    }
-  }
-
-  function drawViewport3D(ctx, battle, side, vp, now) {
-    var own = battle.f[side];
-    var opp = battle.f[1 - side];
-    var cam = viewCamera(own, opp, side, battle);
-    // 受击震屏：只晃镜头，HUD 保持稳定
-    var shk = Math.min(16, battle.shake || 0);
-    if (shk > 0.2) {
-      cam.tx += Math.sin(now * 0.075) * shk * 0.9;
-      cam.tz += Math.cos(now * 0.061) * shk * 0.9;
-      cam.lookY += Math.sin(now * 0.09) * shk * 0.22;
-    }
-    var hue = own.def.hue;
-
-    ctx.save();
-    ctx.beginPath(); ctx.rect(vp.x, vp.y, vp.w, vp.h); ctx.clip();
-    drawArenaV(ctx, cam, vp, hue, now);
-
-    var order = [own, opp].sort(function (a, b) {
-      var pa = projectV((a.x - 640) * 0.9, a.y - GROUND, a.z || 0, cam, vp);
-      var pb = projectV((b.x - 640) * 0.9, b.y - GROUND, b.z || 0, cam, vp);
-      return pb.depth - pa.depth;
-    });
-    for (var i = 0; i < order.length; i++) drawFighterV(ctx, order[i], battle, cam, vp, own);
-    for (var j = 0; j < order.length; j++) drawAttackFxV(ctx, order[j], battle, cam, vp, own);
-    drawFxV(ctx, battle, cam, vp);
-
-    // 轻微暗角，让视线集中在准星与对手
-    var vcx = vp.x + vp.w * 0.5, vcy = vp.y + vp.h * 0.54;
-    var vig = ctx.createRadialGradient(vcx, vcy, vp.w * 0.22, vcx, vcy, vp.w * 0.78);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(0.72, 'rgba(0,0,0,.08)');
-    vig.addColorStop(1, 'rgba(0,0,0,.36)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(vp.x, vp.y, vp.w, vp.h);
-
-    drawTpsHud(ctx, own, opp, cam, vp);
-
-    // 半屏标识
-    ctx.font = '700 12px "PingFang SC", system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(255,255,255,.4)';
-    ctx.fillText('P' + (side + 1) + ' · 第三人称视角', vp.x + 14, vp.y + vp.h - 12);
-    ctx.restore();
-  }
-
-  function drawGame3D(ctx, battle, now) {
-    ctx.fillStyle = '#040309';
-    ctx.fillRect(0, 0, W, H);
-    var halfW = W / 2;
-    var vp0 = { x: 0, y: 0, w: halfW, h: H, k: 900 };
-    var vp1 = { x: halfW, y: 0, w: halfW, h: H, k: 900 };
-    drawViewport3D(ctx, battle, 0, vp0, now);
-    drawViewport3D(ctx, battle, 1, vp1, now);
-
-    // 中缝
-    ctx.fillStyle = 'rgba(255,225,77,.55)';
-    ctx.fillRect(halfW - 1, 0, 2, H);
-    ctx.fillStyle = 'rgba(0,0,0,.55)';
-    ctx.fillRect(halfW - 5, 0, 4, H);
-    ctx.fillRect(halfW + 1, 0, 4, H);
-
-    if (battle.superFlash > 0) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.85, battle.superFlash);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, W, H);
-      ctx.restore();
-    }
-  }
-
   function draw(ctx, battle, now) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -2716,12 +2002,6 @@
     if (s) {
       if (s.special === 'shootout') drawShootout(ctx, battle, s);
       else drawSuper3D(ctx, battle, s);
-      return;
-    }
-
-    // 3D 分屏模式：左右半屏各自跟随一名玩家的视角
-    if (battle.opts && battle.opts.view3d) {
-      drawGame3D(ctx, battle, now);
       return;
     }
 

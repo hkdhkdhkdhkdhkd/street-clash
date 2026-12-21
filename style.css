@@ -107,18 +107,6 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 .logo-cn { font-size: clamp(18px, 2.4vw, 28px); font-weight: 900; letter-spacing: 10px; color: #d7d4e2; margin-top: 6px; }
 .tagline { margin: 22px auto 26px; color: var(--muted); font-size: 14px; line-height: 2; }
 .title-actions { display: flex; gap: 14px; justify-content: center; align-items: center; flex-wrap: wrap; }
-.view-toggle { display: flex; gap: 8px; justify-content: center; margin: 0 0 18px; }
-.view-btn {
-  padding: 9px 22px; border-radius: 999px; cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05);
-  color: #b9b6c7; font-family: 'PingFang SC', system-ui, sans-serif; font-size: 13px; letter-spacing: 1px;
-  transition: background .18s, color .18s, box-shadow .18s, border-color .18s;
-}
-.view-btn:hover { color: #fff; border-color: rgba(255, 225, 77, .45); }
-.view-btn.on {
-  background: var(--yellow); color: #0a0a0f; border-color: transparent;
-  box-shadow: 0 0 26px rgba(255, 225, 77, .3);
-}
 .title-meta { margin-top: 26px; font-size: 12px; letter-spacing: 2px; color: #6c6979; }
 .title-foot { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: 3px; color: #4c4a57; }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
@@ -425,25 +413,6 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
   opacity: 0; pointer-events: none; white-space: nowrap; z-index: 4;
 }
 
-/* 3D 分屏：每个半屏底部的跳 / 蹲按钮 */
-.vpad {
-  position: absolute; bottom: 16px; z-index: 5;
-  display: none; gap: 12px; pointer-events: none;
-}
-#vpad-0 { left: 25%; transform: translateX(-50%); }
-#vpad-1 { left: 75%; transform: translateX(-50%); }
-.stage-wrap.view-3d .vpad { display: flex; }
-.vbtn {
-  pointer-events: auto; width: 62px; height: 62px; border-radius: 50%;
-  border: 2px solid rgba(255, 225, 77, .5);
-  background: rgba(10, 10, 20, .72); color: #ffe14d;
-  font-family: 'PingFang SC', system-ui, sans-serif; font-size: 18px; font-weight: 800; letter-spacing: 1px;
-  cursor: pointer; touch-action: none; user-select: none;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
-  transition: background .12s, color .12s, transform .12s;
-}
-.vbtn:hover { border-color: #ffe14d; }
-.vbtn.on { background: rgba(255, 225, 77, .92); color: #0a0a0f; transform: scale(.94); }
 .stage-msg.show { animation: stageMsg .9s ease-out forwards; }
 .stage-msg.fight { color: var(--yellow); }
 .stage-msg.ko { color: #ff5b4d; font-size: clamp(56px, 9vw, 120px); }

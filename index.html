@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=3.4.1">
+<link rel="stylesheet" href="style.css?v=3.5.0">
 </head>
 <body>
 <div id="app">
@@ -33,17 +33,13 @@
       <h1 class="logo"><span class="l1">STREET</span><span class="l2">CLASH</span></h1>
       <div class="logo-cn">街 霸 · 实 时 对 决</div>
       <p class="tagline">同一台电脑，两名玩家实时对战。<br>移动、跳跃、拳脚、专属技能与超必杀，全部即时操作。</p>
-      <div class="view-toggle" id="view-toggle">
-        <button class="view-btn on" data-view="2d">2D 经典横版</button>
-        <button class="view-btn" data-view="3d">3D 第三人称视角</button>
-      </div>
       <div class="title-actions">
         <button id="btn-start" class="btn btn-hero">街霸模式 1v1</button>
         <button id="btn-start-ninja" class="btn btn-hero">火影模式 3v3</button>
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
-      <div class="title-meta">52 名角色 · 街霸 1v1 / 火影 3v3 · 3D 第三人称视角（己方背身、对手正面，出拳与技能朝准星前方）/ 2D 经典横版 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V3.4.1 · 更新于 2026-12-20 20:20</div>
+      <div class="title-meta">52 名角色 · 街霸 1v1 / 火影 3v3 · 经典横版实时对战 · 战斗中实时显示全部技能键位</div>
+      <div class="version-line">V3.5.0 · 更新于 2026-12-21 19:06</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -145,14 +141,6 @@
     <div class="stage-wrap" id="stage-wrap">
       <canvas id="game" width="1280" height="720"></canvas>
       <div class="stage-msg" id="stage-msg"></div>
-      <div class="vpad" id="vpad-0">
-        <button class="vbtn" data-p="0" data-act="up">跳</button>
-        <button class="vbtn" data-p="0" data-act="down">蹲</button>
-      </div>
-      <div class="vpad" id="vpad-1">
-        <button class="vbtn" data-p="1" data-act="up">跳</button>
-        <button class="vbtn" data-p="1" data-act="down">蹲</button>
-      </div>
     </div>
 
     <div class="battle-foot">
@@ -217,7 +205,7 @@
         <div class="rule"><b>驱动招架</b>消耗 2 格，短时间内完全抵消一次攻击，回能量并弹开对手。</div>
         <div class="rule"><b>驱动冲刺</b>消耗 3 格，快速前冲，下一击伤害提升 40%。</div>
         <div class="rule"><b>火影模式 3v3</b>标题页选择「火影模式 3v3」，双方各选 3 名英雄，按选择顺序依次上场。当前英雄被击倒后自动换下一位，先被全队击败的一方落败。</div>
-        <div class="rule"><b>3D 第三人称视角</b>标题页可切换「3D 第三人称视角」：左右半屏分别是 P1 / P2 的独立越肩镜头。己方角色以背身出现在画面左下，只看到头发、头带与背部；对手正面朝向你并位于准星前方。出拳、踢腿与技能都沿「己方 → 对手」方向朝前打出，画面内有准星、罗盘、目标锁定框与距离显示。W/S（↑/↓）前后移动，A/D（←/→）左右环绕；跳 C / 蹲 X（P2 为 . / /），每个半屏底部也有跳/蹲按钮。侧向拉开距离可闪避近战与飞行道具；超必杀仍为全屏演出。</div>
+        
         <div class="rule"><b>禁选</b>选人页点「进入禁用」后直接点角色卡即可禁用 / 解除，数量不限。被禁角色会盖上红色「禁」字，无法被选择或随机到。</div>
         <div class="rule"><b>技能提示</b>进入战斗后，血条下方显示当前角色全部 4~5 个专属技能与按键；底部键位条列出移动、拳脚、超必杀及全部技能键位，3v3 换人后自动刷新。</div>
         <div class="rule"><b>超必杀</b>能量满 100 释放，每人独立演出。攻击、被击、格挡都会积攒能量。被对手超必杀命中后，大招演出结束时获得 2 秒金身（无敌，免疫伤害与硬直），不会挡住大招自身的多段伤害。</div>
@@ -229,21 +217,39 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 42 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 43 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
-          <summary><b>V3.4.1</b><span>2026-12-20 20:20</span><em>统一 3D 视角文案 · 全部改为第三人称表述</em></summary>
+          <summary><b>V3.5.0</b><span>2026-12-21 19:06</span><em>移除分屏模式 · 回归经典横版 · 性能优化</em></summary>
           <div class="ver-body">
-            <div class="ver-sec"><h4>文案统一</h4><ul>
-              <li>入口按钮、标题说明、规则介绍与战斗内提示统一使用「3D 第三人称视角」。</li>
-              <li>3D 画面内标识改为「第三人称 · 越肩视角」与「第三人称视角」，不再使用射击类玩法相关措辞。</li>
-              <li>仅调整文字，3D 镜头、背景、光影、角色与 2D 模式均未改动。</li>
+            <div class="ver-sec"><h4>模式精简</h4><ul>
+              <li>删除第三人称分屏模式：入口切换按钮、双镜头渲染、深度走位、虚拟跳/蹲按钮及相关样式全部移除。</li>
+              <li>游戏固定为经典横版 1v1 / 3v3，选人、技能、平衡与操作保持不变。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>性能优化</h4><ul>
+              <li>舞台静态背景改为首次绘制后整帧复用，减少每帧天空、楼群、观众与地面网格的重复计算。</li>
+              <li>HUD 改为约 30Hz 刷新，降低血量、计时与技能状态的 DOM 写入频率。</li>
+              <li>切到后台自动清空按键并重置帧计时，切回时不会瞬移或卡顿。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>说明</h4><ul>
+              <li>超必杀的立体运镜演出保留；角色数值、命中判定与旧版本存档均未改动。</li>
             </ul></div>
           </div>
         </details>
 
         <details class="ver-item">
-          <summary><b>V3.4.0</b><span>2026-12-20 19:59</span><em>3D 环境纵深 · 动态阴影 · 逆光轮廓 · 受击震屏</em></summary>
+          <summary><b>V3.4.1</b><span>2026-12-20 20:20</span><em>统一视角文案 · 全部改为第三人称表述</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>文案统一</h4><ul>
+              <li>入口按钮、标题说明、规则介绍与战斗内提示统一使用「第三人称视角」。</li>
+              <li>第三人称画面内标识改为「第三人称 · 越肩视角」与「第三人称视角」，不再使用射击类玩法相关措辞。</li>
+              <li>仅调整文字，第三人称镜头、背景、光影、角色与 2D 模式均未改动。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
+          <summary><b>V3.4.0</b><span>2026-12-20 19:59</span><em>第三人称环境纵深 · 动态阴影 · 逆光轮廓 · 受击震屏</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>场景纵深</h4><ul>
               <li>竞技场外围新增一圈远景照明灯塔，带灯头光晕与塔顶红色航空灯，随镜头移动产生真实视差。</li>
@@ -254,7 +260,7 @@
               <li>角色新增夕阳逆光与头部、躯干轮廓光，暗色背景下也能看清身体边缘。</li>
             </ul></div>
             <div class="ver-sec"><h4>镜头与画面</h4><ul>
-              <li>受击、击飞与超必杀时 3D 镜头同步震动，HUD 准星保持稳定。</li>
+              <li>受击、击飞与超必杀时 第三人称镜头同步震动，HUD 准星保持稳定。</li>
               <li>新增轻微暗角，视线更集中；2D 经典横版、数值、键位与判定均未改动。</li>
             </ul></div>
           </div>
@@ -273,7 +279,7 @@
               <li>保留透视网格、竞技场光环与远景建筑剪影，纵深与运动方向保持一致。</li>
             </ul></div>
             <div class="ver-sec"><h4>其他</h4><ul>
-              <li>仅调整 3D 半屏背景绘制；2D 经典横版、角色数值、操作键位与命中判定均未改动。</li>
+              <li>仅调整 第三人称半屏背景绘制；2D 经典横版、角色数值、操作键位与命中判定均未改动。</li>
             </ul></div>
           </div>
         </details>
@@ -282,7 +288,7 @@
           <summary><b>V3.2.0</b><span>2026-12-20 21:05</span><em>第三人称背身视角 · 正面敌人 · 出拳/技能朝前</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>视角修正</h4><ul>
-              <li>3D 半屏改为真正的背身第三人称：己方角色只看到后脑、头发、头带与背部服装纹样，不再露出侧脸。</li>
+              <li>第三人称半屏改为真正的背身第三人称：己方角色只看到后脑、头发、头带与背部服装纹样，不再露出侧脸。</li>
               <li>对手改为正面朝向镜头，能看到面部、眼睛与正面服装；双方体型随距离产生近大远小。</li>
               <li>己方固定在画面左下，中心准星与锁定框留给对手，形成第三人称越肩构图。</li>
             </ul></div>
@@ -292,7 +298,7 @@
               <li>技能与飞行道具沿镜头前方飞向对手，侧移仍可闪避。</li>
             </ul></div>
             <div class="ver-sec"><h4>其他</h4><ul>
-              <li>新增背身/正面两套 3D 角色绘制，保留各角色配色、忍者头带、金色气场与爆发描边。</li>
+              <li>新增背身/正面两套 第三人称角色绘制，保留各角色配色、忍者头带、金色气场与爆发描边。</li>
               <li>2D 经典横版保持原样；操作键位不变。</li>
             </ul></div>
           </div>
@@ -301,7 +307,7 @@
         <details class="ver-item">
           <summary><b>V3.1.0</b><span>2026-12-20 20:10</span><em>第三人称视角 · 准星 / 罗盘 / 锁定框</em></summary>
           <div class="ver-body">
-            <div class="ver-sec"><h4>3D 镜头重做</h4><ul>
+            <div class="ver-sec"><h4>第三人称镜头重做</h4><ul>
               <li>参照第三人称：镜头拉近到角色身后约一屏距离，略微俯视并偏向肩侧，角色位于画面下方，对手处于准星前方。</li>
               <li>镜头继续锁定对手并平滑转向，双方走位、跳跃、技能与超必杀都会实时反映在半屏画面中。</li>
               <li>准星固定在画面中心，对手进入视野时显示黄色锁定框、角色名与距离（米）。</li>
@@ -309,26 +315,26 @@
             <div class="ver-sec"><h4>第三人称 HUD</h4><ul>
               <li>每个半屏顶部新增罗盘刻度，随镜头朝向滚动，显示 N / NE / E / SE / S / SW / W / NW。</li>
               <li>中心准星、锁定框与「第三人称 · 越肩视角」标识，强化第三人称射击式观感。</li>
-              <li>HUD 仅绘制在 3D 半屏内，不遮挡 2D 模式，也不改变战斗数值。</li>
+              <li>HUD 仅绘制在 第三人称半屏内，不遮挡 2D 模式，也不改变战斗数值。</li>
             </ul></div>
             <div class="ver-sec"><h4>操作不变</h4><ul>
               <li>P1：W/S 前后、A/D 左右、C 跳、X 蹲；P2：↑/↓ 前后、←/→ 左右、. 跳、/ 蹲。</li>
-              <li>入口按钮文案更新为「3D 第三人称视角」；2D 经典横版完全不变。</li>
+              <li>入口按钮文案更新为「第三人称视角」；2D 经典横版完全不变。</li>
             </ul></div>
           </div>
         </details>
 
         <details class="ver-item">
-          <summary><b>V3.0.0</b><span>2026-12-20 19:20</span><em>3D 第三人称自由移动 · 前后左右走位 · 镜头锁定</em></summary>
+          <summary><b>V3.0.0</b><span>2026-12-20 19:20</span><em>第三人称自由移动 · 前后左右走位 · 镜头锁定</em></summary>
           <div class="ver-body">
-            <div class="ver-sec"><h4>核心玩法 · 3D 自由移动</h4><ul>
-              <li>3D 模式从「只能左右移动」升级为真正的第三人称自由移动：W/S（P2 ↑/↓）前后接近或远离对手，A/D（P2 ←/→）左右环绕，两名角色可在 3D 地面上任意走位。</li>
+            <div class="ver-sec"><h4>核心玩法 · 第三人称自由移动</h4><ul>
+              <li>第三人称模式从「只能左右移动」升级为真正的第三人称自由移动：W/S（P2 ↑/↓）前后接近或远离对手，A/D（P2 ←/→）左右环绕，两名角色可在 立体地面上任意走位。</li>
               <li>移动方向以「己方 → 对手」为前方实时计算，环绕时始终围绕对手，镜头同步平滑转向，不会因双方交叉而瞬移。</li>
               <li>新增深度轴边界：角色最多向两侧拉开 240 单位，避免绕出竞技场。</li>
             </ul></div>
-            <div class="ver-sec"><h4>3D 战斗适配</h4><ul>
+            <div class="ver-sec"><h4>第三人称战斗适配</h4><ul>
               <li>近战攻击增加 82 单位深度容差：正面对拼可命中，侧向拉开即可闪避；飞行道具同样按深度判定，侧移可躲波。</li>
-              <li>起跳、二段跳、空中漂移在 3D 下按前后/左右方向生效；瞬移、拖拽、过肩摔、飞天扑击会自动对齐双方深度。</li>
+              <li>起跳、二段跳、空中漂移在 第三人称下按前后/左右方向生效；瞬移、拖拽、过肩摔、飞天扑击会自动对齐双方深度。</li>
               <li>超必杀与沈吉帅「压哨绝杀」开始前将双方深度归零，保证全屏演出构图稳定。</li>
             </ul></div>
             <div class="ver-sec"><h4>操作</h4><ul>
@@ -340,20 +346,20 @@
         </details>
 
         <details class="ver-item">
-          <summary><b>V2.1.0</b><span>2026-12-20 18:05</span><em>3D 分屏视角模式 · 每人对准对手 · 跳/蹲按钮</em></summary>
+          <summary><b>V2.1.0</b><span>2026-12-20 18:05</span><em>第三人称分屏视角模式 · 每人对准对手 · 跳/蹲按钮</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>新增 · 入口视角选择</h4><ul>
-              <li>标题页新增「2D 经典横版 / 3D 分屏视角」切换，选择后再进入街霸 1v1 或火影 3v3。</li>
-              <li>2D 为原有版本，画面、操作与平衡完全不变；3D 为新增模式，同一套角色与战斗规则。</li>
+              <li>标题页新增「2D 经典横版 / 第三人称分屏视角」切换，选择后再进入街霸 1v1 或火影 3v3。</li>
+              <li>2D 为原有版本，画面、操作与平衡完全不变；第三人称分屏为新增模式，同一套角色与战斗规则。</li>
             </ul></div>
-            <div class="ver-sec"><h4>3D 分屏视角</h4><ul>
+            <div class="ver-sec"><h4>第三人称分屏视角</h4><ul>
               <li>屏幕左右分屏：左半为 P1 视角，右半为 P2 视角，双方各自拥有独立镜头。</li>
               <li>每台镜头默认位于己方角色身后、对准对手，形成越肩第三人称对战视角；角色移动、跳跃、技能与超必杀均实时反映在双方画面中。</li>
-              <li>3D 场景包含透视地面网格、竞技场光环、远近缩放与纵深排序，双方角色按距离正确遮挡。</li>
-              <li>超必杀与沈吉帅「压哨绝杀」仍使用全屏 3D 运镜演出，不拆分屏。</li>
+              <li>第三人称场景包含透视地面网格、竞技场光环、远近缩放与纵深排序，双方角色按距离正确遮挡。</li>
+              <li>超必杀与沈吉帅「压哨绝杀」仍使用全屏 立体运镜演出，不拆分屏。</li>
             </ul></div>
             <div class="ver-sec"><h4>新增 · 跳 / 蹲按钮</h4><ul>
-              <li>3D 模式下每个半屏底部各新增「跳」「蹲」两个可按按钮，分别控制对应玩家。</li>
+              <li>第三人称模式下每个半屏底部各新增「跳」「蹲」两个可按按钮，分别控制对应玩家。</li>
               <li>按住「蹲」持续蹲防，点按「跳」起跳；与键盘 W/S、↑/↓ 完全等效，可同时使用。</li>
               <li>按钮按下时高亮，松开即恢复；2D 模式不显示，不改变原有键位。</li>
             </ul></div>
@@ -849,7 +855,7 @@
             <div class="ver-sec"><h4>表现 · 特效</h4><ul>
               <li>未命中不再产生任何特效。</li>
               <li>普攻 / 技能 / 格挡 / 跳跃 / 移动改为拳风残影、尘土、汗水颗粒等真实物理效果。</li>
-              <li>仅超必杀保留街霸 6 风格 3D 演出。</li>
+              <li>仅超必杀保留街霸 6 风格 立体演出。</li>
             </ul></div>
           </div>
         </details>
@@ -870,7 +876,7 @@
             <div class="ver-sec"><h4>角色 · 杰米</h4><ul>
               <li>体力、攻击、防御、速度与技能数值整体提升。</li>
               <li>新增第 5 技能「过肩摔」：无视格挡，把对手摔到身后并削减 1 格驱动。</li>
-              <li>超必杀改为可环绕运镜的 3D 演出。</li>
+              <li>超必杀改为可环绕运镜的 立体演出。</li>
             </ul></div>
           </div>
         </details>
@@ -904,10 +910,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=3.4.1"></script>
-<script src="js/sfx.js?v=3.4.1"></script>
-<script src="js/fight.js?v=3.4.1"></script>
-<script src="js/render.js?v=3.4.1"></script>
-<script src="js/game.js?v=3.4.1"></script>
+<script src="js/roster.js?v=3.5.0"></script>
+<script src="js/sfx.js?v=3.5.0"></script>
+<script src="js/fight.js?v=3.5.0"></script>
+<script src="js/render.js?v=3.5.0"></script>
+<script src="js/game.js?v=3.5.0"></script>
 </body>
 </html>
