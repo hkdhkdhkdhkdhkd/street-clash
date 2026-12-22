@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=3.7.0">
+<link rel="stylesheet" href="style.css?v=3.8.0">
 </head>
 <body>
 <div id="app">
@@ -39,7 +39,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">63 名角色 · 街霸 1v1 / 火影 3v3 · 经典横版实时对战 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V3.7.0 · 更新于 2026-12-22 21:04</div>
+      <div class="version-line">V3.8.0 · 更新于 2026-12-22 21:12</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -213,13 +213,30 @@
         <div class="rule"><b>二段跳</b>选人页可开关。开启后起跳后还能在空中再跳一次，可改变方向。</div>
         <div class="rule"><b>特殊第 5 技能</b>12 名角色新增第 5 个特殊技能（P1 Q / P2 -）：桑吉尔夫「螺旋打桩机」、阿贝尔「巨人摔」、T.霍克「空投摔」、彩虹美华「大回旋摔」、埃尔·福尔特「龙卷风摔」为抓取摔投；盖伊「影分身·背袭」、伊吹「瞬身苦无」为瞬移背袭；科迪「铁链拖拽」、巴洛克「血色收割」、E.本田「土俵猛推」为远程拖拽；萝丝「灵魂反射」可弹回飞行道具；达尔锡「瑜伽定身」命中后减速。</div>
         <div class="rule"><b>过肩摔</b>杰米的第 5 技能（P1 Q / P2 -），无视格挡，把对手摔到身后并削减 1 格驱动。</div>
-        <div class="rule"><b>状态</b>灼烧 / 流血持续掉血；眩晕会硬直；护盾吸收伤害；霸体减伤；反击姿态反伤。</div>
+        <div class="rule"><b>状态</b>灼烧 / 流血持续掉血；眩晕会硬直（眩晕时间已整体缩短）；护盾吸收伤害；霸体减伤；反击姿态反伤。</div>
+        <div class="rule"><b>防一套秒</b>同一连段中即将被击杀时，保留 18% 体力并获得 1.4 秒霸体（免硬直与眩晕、减伤 45%），触发后 12 秒内不会再次触发；霸体期间不会被继续连段击杀。</div>
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 46 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 47 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V3.8.0</b><span>2026-12-22 21:12</span><em>缩短眩晕时间 · 新增防一套秒霸体保护</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>眩晕调整</h4><ul>
+              <li>防御崩坏眩晕 0.85→0.55 秒，防御槽击破 1.2→0.75 秒。</li>
+              <li>技能附带的眩晕 1.05→0.62 秒，摔投附加眩晕 0.35→0.2 秒。</li>
+              <li>超必杀眩晕抗性继续生效，所有角色统一缩短。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>防一套秒</h4><ul>
+              <li>同一连段第二击起，若伤害足以击杀，则保留 18% 体力并触发「霸体·保留」。</li>
+              <li>触发后获得 1.4 秒霸体：免疫硬直与眩晕、减伤 45%，并中断对手连击计数。</li>
+              <li>霸体期间即使继续被追击也不会被连段击杀；保护触发后 12 秒内不会再次触发。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V3.7.0</b><span>2026-12-22 21:04</span><em>新增 11 名角色 · 两名原创 + 九名火影</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>原创角色</h4><ul>
@@ -952,10 +969,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=3.7.0"></script>
-<script src="js/sfx.js?v=3.7.0"></script>
-<script src="js/fight.js?v=3.7.0"></script>
-<script src="js/render.js?v=3.7.0"></script>
-<script src="js/game.js?v=3.7.0"></script>
+<script src="js/roster.js?v=3.8.0"></script>
+<script src="js/sfx.js?v=3.8.0"></script>
+<script src="js/fight.js?v=3.8.0"></script>
+<script src="js/render.js?v=3.8.0"></script>
+<script src="js/game.js?v=3.8.0"></script>
 </body>
 </html>

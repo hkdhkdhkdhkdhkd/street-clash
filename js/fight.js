@@ -50,6 +50,7 @@
       meter: 0,
       state: 'idle', stateT: 0, move: null,
       hitstun: 0, blockstun: 0, stun: 0, invuln: 0, armor: 0, parry: 0,
+      superArmorT: 0, gutsCd: 0,
       counter: 0, rush: 0, shield: 0, atkBuff: 0, defBuff: 0, regen: 0,
       dots: [], cds: [0, 0, 0, 0, 0], reflect: 0, slowT: 0, burstT: 0, golden: 0,
       crouch: false, airborne: false, airJumps: 0, walkV: 0, thrown: 0, throwTargetX: null,
@@ -68,6 +69,7 @@
     f.hp = f.maxHp; f.drive = MAX_DRIVE; f.driveDelay = 0; f.burned = 0;
     f.meter = 0; f.state = 'idle'; f.stateT = 0; f.move = null;
     f.hitstun = 0; f.blockstun = 0; f.stun = 0; f.invuln = 0; f.armor = 0; f.parry = 0;
+    f.superArmorT = 0; f.gutsCd = 0;
     f.counter = 0; f.rush = 0; f.shield = 0; f.atkBuff = 0; f.defBuff = 0; f.regen = 0;
     f.dots = []; f.cds = f.def.skills.map(function () { return 0; }); f.crouch = false; f.airborne = false; f.golden = 0;
     f.airJumps = 0; f.walkV = 0; f.thrown = 0; f.throwTargetX = null;
@@ -200,6 +202,8 @@
     f.burstT = Math.max(0, f.burstT - dt);
     f.golden = Math.max(0, f.golden - dt);
     f.comboTimer = Math.max(0, f.comboTimer - dt);
+    f.superArmorT = Math.max(0, f.superArmorT - dt);
+    f.gutsCd = Math.max(0, f.gutsCd - dt);
     f.thrown = Math.max(0, f.thrown - dt);
     if (f.comboTimer <= 0) f.combo = 0;
     for (var c = 0; c < f.cds.length; c++) if (f.cds[c] > 0) f.cds[c] = Math.max(0, f.cds[c] - dt * (f.burstT > 0 ? 1.7 : 1));
@@ -1094,13 +1098,13 @@
       this.sparks.push({ x: def.x + def.facing * 26, y: def.y - 112, vx: att.facing * 40, vy: -20, life: .2, max: .2, color: 'rgba(200,210,230,.5)', size: 8, g: 0 });
       if (window.SFX) window.SFX.block();
       if (m.kind === 'impact') {
-        def.blockstun = 0; def.stun = Math.max(def.stun, .85);
+        def.blockstun = 0; def.stun = Math.max(def.stun, .55);
         this.pops.push({ x: def.x, y: def.y - 200, vy: -40, life: .9, max: .9, text: 'GUARD CRUSH', color: '#ff5b5b', size: 18 });
         this.shake = 10;
       } else if (def.guardCrush >= 100) {
         // 防御崩坏：长时间格挡后被破防
         def.guardCrush = 0;
-        def.blockstun = 0; def.stun = Math.max(def.stun, 1.2);
+        def.blockstun = 0; def.stun = Math.max(def.stun, .75);
         this.pops.push({ x: def.x, y: def.y - 200, vy: -40, life: 1, max: 1, text: '防御崩坏!', color: '#ff5b5b', size: 22 });
         this.shake = 12;
       }
@@ -1108,22 +1112,61 @@
       return;
     }
 
+    // 防一套秒：连段中的致死伤害保留部分血量，并触发短时间霸体
+    var armored = def.superArmorT > 0;
+    var guts = false;
+    if (def.hp > 0 && dmg >= def.hp) {
+      if (!armored && att.combo >= 1 && def.gutsCd <= 0) {
+        var floorHp = Math.max(1, Math.round(def.maxHp * 0.18));
+        dmg = Math.max(0, def.hp - floorHp);
+        guts = true;
+        armored = true;
+        def.gutsCd = 12;
+        def.superArmorT = 1.4;
+        def.armor = Math.max(def.armor, 1.4);
+        def.hitstun = 0;
+        def.stun = 0;
+        def.move = null;
+        def.state = 'idle';
+        att.combo = 0;
+        att.comboTimer = 0;
+        this.pops.push({ x: def.x, y: def.y - 210, vy: -40, life: 1.1, max: 1.1, text: '霸体·保留', color: '#ffd75e', size: 24 });
+        for (var gi = 0; gi < 10; gi++) {
+          this.sparks.push({
+            x: def.x, y: def.y - 110,
+            vx: Math.cos(gi / 10 * Math.PI * 2) * 210, vy: Math.sin(gi / 10 * Math.PI * 2) * 150,
+            life: .5, max: .5, color: 'rgba(255,215,94,.8)', size: 6, g: 0
+          });
+        }
+        this.shake = Math.max(this.shake || 0, 18);
+      } else if (armored) {
+        dmg = Math.max(0, def.hp - 1);
+      }
+    }
+
     this.hurt(def, dmg);
     if (m.super && this.superFx) this.superFx.landed = true;
-    def.hitstun = Math.max(def.hitstun, m.hitstun || .2);
-    // 超必杀抗性：被超必杀命中时缩减受身硬直
-    if (m.super && def.def.superStunResist) {
-      def.hitstun *= (1 - def.def.superStunResist);
-    }
-    def.state = 'hit';
     def.hitFlash = 1;
-    def.vx = (m.kb || 100) * att.facing;
-    if (m.launch) { def.vy = m.launch; def.airborne = true; def.y -= 2; }
+    if (!armored) {
+      def.hitstun = Math.max(def.hitstun, m.hitstun || .2);
+      // 超必杀抗性：被超必杀命中时缩减受身硬直
+      if (m.super && def.def.superStunResist) {
+        def.hitstun *= (1 - def.def.superStunResist);
+      }
+      def.state = 'hit';
+      def.vx = (m.kb || 100) * att.facing;
+      if (m.launch) { def.vy = m.launch; def.airborne = true; def.y -= 2; }
+    } else {
+      def.hitstun = 0;
+      def.vx = 0;
+    }
 
     att.meter = Math.min(MAX_METER, att.meter + (m.meter || 9));
     def.meter = Math.min(MAX_METER, def.meter + (m.meter || 9) * 0.45);
-    att.combo++;
-    att.comboTimer = 1.5;
+    if (!guts) {
+      att.combo++;
+      att.comboTimer = 1.5;
+    }
     if (att.rush > 0) att.rush = 0;
 
     if (def.counter > 0) {
@@ -1182,9 +1225,9 @@
         def.dots.push({ type: 'burn', dps: 4, timer: 2.6, tick: 0 });
       } else if (x === 'bleed' && def.dots.filter(function (d) { return d.type === 'bleed'; }).length < 2) {
         def.dots.push({ type: 'bleed', dps: 3, timer: 3.4, tick: 0 });
-      } else if (x === 'stun') {
-        def.stun = Math.max(def.stun, 1.05 * superResist);
-      } else if (x === 'pull') {
+      } else if (x === 'stun' && def.superArmorT <= 0) {
+        def.stun = Math.max(def.stun, .62 * superResist);
+      } else if (x === 'pull' && def.superArmorT <= 0) {
         // 拖拽：把对手拉到施术者身前
         def.x = clamp(att.x + att.facing * 72, STAGE_L + 20, STAGE_R - 20);
         def.vx = 0; def.vy = 0; def.airborne = false;
@@ -1192,12 +1235,12 @@
         def.state = 'hit';
         def.facing = def.x >= att.x ? 1 : -1;
         this.pops.push({ x: def.x, y: def.y - 200, vy: -40, life: .7, max: .7, text: '拖拽', color: '#ffffff', size: 15 });
-      } else if (x === 'slow') {
+      } else if (x === 'slow' && def.superArmorT <= 0) {
         def.slowT = Math.max(def.slowT, 2.2);
         this.pops.push({ x: def.x, y: def.y - 196, vy: -40, life: .8, max: .8, text: '定身', color: 'hsl(' + att.def.hue + ',90%,75%)', size: 15 });
       } else if (x === 'lifesteal') {
         this.heal(att, dmg * (att.def.id === 'haokedong' ? 1.6 : 0.45));
-      } else if (x === 'throw') {
+      } else if (x === 'throw' && def.superArmorT <= 0) {
         // 过肩摔：把对手抛到身后，带浮空与落地硬直
         def.throwTargetX = clamp(att.x - att.facing * ((m && m.throwDist) || 145), STAGE_L + 30, STAGE_R - 30);
         def.vx = 0;
@@ -1205,7 +1248,7 @@
         def.airborne = true;
         def.y -= 2;
         def.hitstun = Math.max(def.hitstun, .9 * superResist);
-        def.stun = Math.max(def.stun, .35 * superResist);
+        def.stun = Math.max(def.stun, .2 * superResist);
         def.thrown = 1.15;
         def.state = 'hit';
         def.facing = def.x >= att.x ? 1 : -1;
