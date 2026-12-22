@@ -470,13 +470,13 @@ window.ROSTER = [
     id: 'haokedong', name: '豪轲栋', en: 'HAO KEDONG', style: '全能霸王流 · T0', tag: '均衡', kanji: '霸王', hue: 268,
     hp: 118, atk: 14, def: 13, spd: 14,
     skills: [
-      { n: '霸王拳', c: 1, cd: 0, p: 2.2, e: ['pierce'], d: '穿透防御的霸王重拳（T0）' },
-      { n: '天龙脚', c: 1, cd: 1, p: 2.0, e: ['counter'], d: '对空升天脚，命中后进入反击姿态' },
+      { n: '霸王拳', c: 1, cd: 0, p: 3.0, e: ['pierce'], d: '穿透防御的霸王重拳（T0 强化伤害）' },
+      { n: '天龙脚', c: 1, cd: 1, p: 2.7, e: ['counter'], d: '对空升天脚，命中后进入反击姿态' },
       { n: '全能架势', c: 0, cd: 1, p: 0, e: ['atkUp', 'defUp', 'armor', 'regen'], d: '同时提升攻防、减伤并持续回复' },
-      { n: '破界一击', c: 2, cd: 1, p: 2.6, e: ['unguard', 'stun'], d: '无视格挡的一击，命中眩晕' },
-      { n: '影分身·乱舞', c: 1, cd: 1, p: 2.4, k: 'multi', hits: 3, range: 140, e: ['unguard', 'bleed'], d: '召出两道影分身围杀，三段斩击并造成流血' }
+      { n: '破界一击', c: 2, cd: 1, p: 3.5, e: ['unguard', 'stun'], d: '无视格挡的一击，命中眩晕' },
+      { n: '影分身·乱舞', c: 1, cd: 1, p: 3.2, k: 'multi', hits: 3, range: 140, e: ['unguard', 'bleed'], d: '召出两道影分身围杀，三段斩击并造成流血' }
     ],
-    super: { n: '霸者天临', p: 3.9, e: ['unguard', 'lifesteal', 'stun'], d: '超必杀 · 霸者天临，无视防御、吸血并眩晕' },
+    super: { n: '霸者天临', p: 5.0, e: ['unguard', 'lifesteal', 'stun'], d: '超必杀 · 霸者天临，无视防御、吸血并眩晕' },
     burst: { n: '霸者降临', dur: 12 }
   },
   {

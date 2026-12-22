@@ -580,3 +580,32 @@ kbd.wide { min-width: 44px; }
   .battle-foot { padding-top: 4px; padding-bottom: 5px; }
   .ctrl-block { font-size: 9px; }
 }
+
+/* 召唤师技能：选人栏与战斗 HUD */
+.summoner-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px;
+  padding: 8px 22px; border-bottom: 1px solid var(--line);
+  background: rgba(255,255,255,.025); font-size: 11px;
+}
+.summoner-bar .sb-title {
+  font-weight: 900; letter-spacing: 2px; color: #d7d4e2;
+}
+.sb-pick { display: flex; align-items: center; gap: 7px; color: var(--muted); font-weight: 700; }
+.summoner-select {
+  background: #14111c; color: #e8e5f2; border: 1px solid rgba(255,255,255,.16);
+  padding: 5px 24px 5px 9px; font: inherit; font-weight: 800; cursor: pointer; outline: none;
+}
+.summoner-select:focus { border-color: hsl(345 80% 62% / .8); }
+.sb-tip { margin-left: auto; color: var(--muted); }
+.summoner-slot { display: flex; margin-top: 5px; }
+.summoner-slot.right { justify-content: flex-end; }
+.summoner-sk {
+  max-width: none; min-width: 132px; border-color: rgba(143,216,255,.32);
+  background: rgba(143,216,255,.07);
+}
+.summoner-sk.ready { color: #dff4ff; border-color: rgba(143,216,255,.55); }
+.summoner-sk.cool { opacity: .72; }
+@media (max-width: 760px) {
+  .summoner-bar { padding: 7px 12px; gap: 8px 12px; }
+  .sb-tip { margin-left: 0; }
+}

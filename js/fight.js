@@ -13,6 +13,20 @@
   var MAX_DRIVE = 6;
   var MAX_METER = 100;
 
+  // 召唤师技能：每名玩家开局前选择 1 个，对局中独立冷却
+  var SUMMONERS = [
+    { id: 'flash', name: '闪现', cd: 20, d: '向移动方向瞬移 200，并获得 0.35 秒无敌' },
+    { id: 'heal', name: '治疗术', cd: 45, d: '立即回复 22% 最大体力' },
+    { id: 'execute', name: '终结', cd: 40, d: '对残血对手造成额外斩杀伤害' },
+    { id: 'rage', name: '狂暴', cd: 40, d: '7 秒攻击提升 28%，并获得 4 秒减伤' },
+    { id: 'sprint', name: '疾跑', cd: 26, d: '6 秒内移动速度提升 40%' },
+    { id: 'purify', name: '净化', cd: 32, d: '清除控制与持续伤害，1.5 秒免疫控制' },
+    { id: 'weaken', name: '弱化', cd: 32, d: '5 秒内对手造成的伤害降低 30%' }
+  ];
+  var SUMMONER_MAP = {};
+  SUMMONERS.forEach(function (s) { SUMMONER_MAP[s.id] = s; });
+  window.SUMMONERS = SUMMONERS;
+
   var NORMALS = {
     light: { key: 'light', name: '轻拳', startup: .05, active: .06, recovery: .12, dmg: 4.5, range: 66, y: -152, h: 72, kb: 65, hitstun: .16, blockstun: .11, meter: 7, anim: 'punch', kind: 'normal' },
     heavy: { key: 'heavy', name: '重拳', startup: .12, active: .08, recovery: .26, dmg: 9.5, range: 82, y: -158, h: 84, kb: 160, hitstun: .32, blockstun: .19, meter: 11, anim: 'heavy', kind: 'normal' },
@@ -53,6 +67,7 @@
       superArmorT: 0, gutsCd: 0,
       counter: 0, rush: 0, shield: 0, atkBuff: 0, defBuff: 0, regen: 0,
       dots: [], cds: [0, 0, 0, 0, 0], reflect: 0, slowT: 0, burstT: 0, golden: 0,
+      sprintT: 0, controlImmuneT: 0, weakenT: 0, summonerFlash: 0,
       crouch: false, airborne: false, airJumps: 0, walkV: 0, thrown: 0, throwTargetX: null,
       combo: 0, comboTimer: 0, hitFlash: 0,
       animT: Math.random() * 4, walkT: 0,
@@ -72,6 +87,7 @@
     f.superArmorT = 0; f.gutsCd = 0;
     f.counter = 0; f.rush = 0; f.shield = 0; f.atkBuff = 0; f.defBuff = 0; f.regen = 0;
     f.dots = []; f.cds = f.def.skills.map(function () { return 0; }); f.crouch = false; f.airborne = false; f.golden = 0;
+    f.sprintT = 0; f.controlImmuneT = 0; f.weakenT = 0; f.summonerFlash = 0;
     f.airJumps = 0; f.walkV = 0; f.thrown = 0; f.throwTargetX = null;
     f.combo = 0; f.comboTimer = 0; f.hitFlash = 0; f.koT = 0; f.walkT = 0;
   }
@@ -89,7 +105,10 @@
   }
 
   function Battle(defA, defB, opts) {
-    this.opts = Object.assign({ doubleJump: true, teamMode: false }, opts || {});
+    this.opts = Object.assign({ doubleJump: true, teamMode: false, summoners: ['flash', 'heal'] }, opts || {});
+    this.summoners = (this.opts.summoners || []).slice(0, 2);
+    while (this.summoners.length < 2) this.summoners.push('flash');
+    this.sumCd = [0, 0];
     var aDefs = Array.isArray(defA) ? defA.slice() : [defA];
     var bDefs = Array.isArray(defB) ? defB.slice() : [defB];
     this.teams = this.opts.teamMode ? [aDefs, bDefs] : null;
@@ -119,6 +138,8 @@
   Battle.prototype.update = function (dt, inputs) {
     dt = Math.min(dt || 0, 0.033);
     this.t += dt;
+    this.sumCd[0] = Math.max(0, this.sumCd[0] - dt);
+    this.sumCd[1] = Math.max(0, this.sumCd[1] - dt);
     this.updateFx(dt);
 
     if (this.phase === 'intro') {
@@ -204,6 +225,10 @@
     f.comboTimer = Math.max(0, f.comboTimer - dt);
     f.superArmorT = Math.max(0, f.superArmorT - dt);
     f.gutsCd = Math.max(0, f.gutsCd - dt);
+    f.sprintT = Math.max(0, f.sprintT - dt);
+    f.controlImmuneT = Math.max(0, f.controlImmuneT - dt);
+    f.weakenT = Math.max(0, f.weakenT - dt);
+    f.summonerFlash = Math.max(0, f.summonerFlash - dt);
     f.thrown = Math.max(0, f.thrown - dt);
     if (f.comboTimer <= 0) f.combo = 0;
     for (var c = 0; c < f.cds.length; c++) if (f.cds[c] > 0) f.cds[c] = Math.max(0, f.cds[c] - dt * (f.burstT > 0 ? 1.7 : 1));
@@ -363,6 +388,11 @@
     }
 
     // 受击 / 防御硬直 / 眩晕 / 招架
+    // 净化可在受控时释放，作为唯一的关键解控手段
+    if (input.press.summoner && this.summoners[f.player] === 'purify' && this.sumCd[f.player] <= 0) {
+      this.useSummoner(f, input);
+      return;
+    }
     if (f.hitstun > 0) {
       f.hitstun -= dt; f.state = 'hit'; f.move = null;
       // 受击时如果按了攻击，记录缓冲，恢复后立即出招
@@ -466,6 +496,7 @@
 
     if (input.press.burst) { this.activateBurst(f); return; }
     if (input.press.super && f.meter >= MAX_METER) { this.startSuper(f); return; }
+    if (input.press.summoner) { this.useSummoner(f, input); return; }
     if (input.press.impact && f.drive >= 2) { this.startImpact(f); return; }
     if (input.press.parry && f.drive >= 2) { this.startParry(f); return; }
     if (input.press.rush && f.drive >= 3) { this.startRush(f); return; }
@@ -488,7 +519,7 @@
 
     if (dir !== 0) {
       // 加速度移动：起步与转向更顺滑
-      var top = (225 + f.def.spd * 8) * (dir === f.facing ? 1 : 0.78) * (f.slowT > 0 ? 0.55 : 1) * (f.burstT > 0 ? 1.2 : 1);
+      var top = (225 + f.def.spd * 8) * (dir === f.facing ? 1 : 0.78) * (f.slowT > 0 ? 0.55 : 1) * (f.burstT > 0 ? 1.2 : 1) * (f.sprintT > 0 ? 1.4 : 1);
       f.walkV += (dir * top - f.walkV) * Math.min(1, dt * 16);
       f.x += f.walkV * dt;
       f.state = 'walk'; f.walkT += dt;
@@ -571,6 +602,62 @@
     f.state = 'attack';
     f.vx = 0;
     this.shake = Math.max(this.shake || 0, 12);
+  };
+
+  // 召唤师技能：独立冷却，不消耗驱动与能量
+  Battle.prototype.useSummoner = function (f, input) {
+    if (this.phase !== 'fight' || f.hp <= 0) return false;
+    if ((this.sumCd[f.player] || 0) > 0) return false;
+    var id = this.summoners[f.player];
+    var s = SUMMONER_MAP[id];
+    if (!s) return false;
+    var opp = this.f[1 - f.player];
+    this.sumCd[f.player] = s.cd;
+    f.summonerFlash = 0.5;
+    if (id === 'flash') {
+      var dir = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0);
+      if (!dir) dir = f.facing;
+      var from = f.x;
+      f.x = clamp(f.x + dir * 200, STAGE_L + 10, STAGE_R - 10);
+      f.invuln = Math.max(f.invuln, 0.35);
+      for (var i = 0; i < 8; i++) {
+        this.sparks.push({
+          x: from + (f.x - from) * (i / 8), y: f.y - 100,
+          vx: (Math.random() - .5) * 90, vy: -40 - Math.random() * 60,
+          life: .3, max: .3, color: 'hsl(' + f.def.hue + ',90%,75%)', size: 7, g: 120
+        });
+      }
+      this.pops.push({ x: f.x, y: f.y - 190, vy: -40, life: .6, max: .6, text: '闪现', color: '#8fd8ff', size: 18 });
+      if (window.SFX && window.SFX.dash) window.SFX.dash();
+    } else if (id === 'heal') {
+      var before = f.hp;
+      this.heal(f, f.maxHp * 0.22);
+      this.pops.push({ x: f.x, y: f.y - 190, vy: -45, life: .8, max: .8, text: '+' + Math.round(f.hp - before), color: '#7dffb0', size: 20 });
+      if (window.SFX && window.SFX.skill) window.SFX.skill();
+    } else if (id === 'execute') {
+      var missing = Math.max(0, opp.maxHp - opp.hp);
+      var dmg = 10 + missing * 0.24;
+      if (opp.hp / opp.maxHp < 0.3) dmg += 8;
+      this.hit(f, opp, { name: '终结', dmg: dmg, effects: ['execute'], hitstun: .3, kb: 170, meter: 0, isSkill: true });
+      this.sparks.push({ x: opp.x, y: opp.y - 110, vx: 0, vy: 0, life: .35, max: .35, color: '#fff1a8', size: 54, g: 0 });
+      this.shake = Math.max(this.shake, 14);
+    } else if (id === 'rage') {
+      f.atkBuff = Math.max(f.atkBuff, 7);
+      f.armor = Math.max(f.armor, 4);
+      this.pops.push({ x: f.x, y: f.y - 190, vy: -45, life: .8, max: .8, text: '狂暴', color: '#ff765e', size: 20 });
+      if (window.SFX && window.SFX.burst) window.SFX.burst();
+    } else if (id === 'sprint') {
+      f.sprintT = Math.max(f.sprintT, 6);
+      this.pops.push({ x: f.x, y: f.y - 190, vy: -45, life: .8, max: .8, text: '疾跑', color: '#8fffc8', size: 20 });
+    } else if (id === 'purify') {
+      f.stun = 0; f.hitstun = 0; f.slowT = 0; f.dots = []; f.burned = 0; f.driveDelay = 0;
+      f.controlImmuneT = Math.max(f.controlImmuneT, 1.5);
+      this.pops.push({ x: f.x, y: f.y - 190, vy: -45, life: .8, max: .8, text: '净化', color: '#b9f6ff', size: 20 });
+    } else if (id === 'weaken') {
+      opp.weakenT = Math.max(opp.weakenT, 5);
+      this.pops.push({ x: opp.x, y: opp.y - 190, vy: -45, life: .8, max: .8, text: '弱化', color: '#c9a7ff', size: 20 });
+    }
+    return true;
   };
 
   Battle.prototype.startSkill = function (f, idx) {
@@ -1057,6 +1144,7 @@
     if (def.counter > 0) d *= 0.6;
     if ((m.effects || []).indexOf('execute') >= 0 && def.hp < def.maxHp * 0.35) d *= 1.45;
     if (att.burstT > 0) d *= 1.35;   // 爆发形态：攻击强化
+    if (att.weakenT > 0) d *= 0.7;
     if (def.burstT > 0) d *= 0.78;   // 爆发形态：受伤减免
     return d;
   };
@@ -1113,7 +1201,7 @@
     }
 
     // 防一套秒：连段中的致死伤害保留部分血量，并触发短时间霸体
-    var armored = def.superArmorT > 0;
+    var armored = def.superArmorT > 0 || def.controlImmuneT > 0;
     var guts = false;
     if (def.hp > 0 && dmg >= def.hp) {
       if (!armored && att.combo >= 1 && def.gutsCd <= 0) {
@@ -1225,9 +1313,9 @@
         def.dots.push({ type: 'burn', dps: 4, timer: 2.6, tick: 0 });
       } else if (x === 'bleed' && def.dots.filter(function (d) { return d.type === 'bleed'; }).length < 2) {
         def.dots.push({ type: 'bleed', dps: 3, timer: 3.4, tick: 0 });
-      } else if (x === 'stun' && def.superArmorT <= 0) {
+      } else if (x === 'stun' && def.superArmorT <= 0 && def.controlImmuneT <= 0) {
         def.stun = Math.max(def.stun, .62 * superResist);
-      } else if (x === 'pull' && def.superArmorT <= 0) {
+      } else if (x === 'pull' && def.superArmorT <= 0 && def.controlImmuneT <= 0) {
         // 拖拽：把对手拉到施术者身前
         def.x = clamp(att.x + att.facing * 72, STAGE_L + 20, STAGE_R - 20);
         def.vx = 0; def.vy = 0; def.airborne = false;
@@ -1235,12 +1323,12 @@
         def.state = 'hit';
         def.facing = def.x >= att.x ? 1 : -1;
         this.pops.push({ x: def.x, y: def.y - 200, vy: -40, life: .7, max: .7, text: '拖拽', color: '#ffffff', size: 15 });
-      } else if (x === 'slow' && def.superArmorT <= 0) {
+      } else if (x === 'slow' && def.superArmorT <= 0 && def.controlImmuneT <= 0) {
         def.slowT = Math.max(def.slowT, 2.2);
         this.pops.push({ x: def.x, y: def.y - 196, vy: -40, life: .8, max: .8, text: '定身', color: 'hsl(' + att.def.hue + ',90%,75%)', size: 15 });
       } else if (x === 'lifesteal') {
         this.heal(att, dmg * (att.def.id === 'haokedong' ? 1.6 : 0.45));
-      } else if (x === 'throw' && def.superArmorT <= 0) {
+      } else if (x === 'throw' && def.superArmorT <= 0 && def.controlImmuneT <= 0) {
         // 过肩摔：把对手抛到身后，带浮空与落地硬直
         def.throwTargetX = clamp(att.x - att.facing * ((m && m.throwDist) || 145), STAGE_L + 30, STAGE_R - 30);
         def.vx = 0;

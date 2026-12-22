@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=3.8.0">
+<link rel="stylesheet" href="style.css?v=3.9.0">
 </head>
 <body>
 <div id="app">
@@ -39,7 +39,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">63 名角色 · 街霸 1v1 / 火影 3v3 · 经典横版实时对战 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V3.8.0 · 更新于 2026-12-22 21:12</div>
+      <div class="version-line">V3.9.0 · 更新于 2026-12-22 21:21</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -52,6 +52,13 @@
       <button id="btn-dj" class="opt-toggle on" title="开启后可在空中再跳一次">二段跳 <b>开</b></button>
       <div class="picker-chip" id="picker-chip">P1 选择中</div>
     </header>
+
+    <div class="summoner-bar">
+      <span class="sb-title">召唤师技能</span>
+      <label class="sb-pick">P1 <select id="summoner-0" class="summoner-select"></select></label>
+      <label class="sb-pick">P2 <select id="summoner-1" class="summoner-select"></select></label>
+      <span class="sb-tip">对局中 P1 按 V / P2 按 , 释放 · 独立冷却</span>
+    </div>
 
     <div class="select-body">
       <div class="roster-side">
@@ -111,6 +118,7 @@
           <div class="meter"><div class="meter-fill" id="meter-fill-0"></div><span class="meter-tag">SUPER</span></div>
         </div>
         <div class="skills" id="skills-0"></div>
+        <div class="summoner-slot" id="summoner-slot-0"></div>
       </div>
 
       <div class="hud-center">
@@ -135,6 +143,7 @@
           <div class="meter"><div class="meter-fill" id="meter-fill-1"></div><span class="meter-tag">SUPER</span></div>
         </div>
         <div class="skills right" id="skills-1"></div>
+        <div class="summoner-slot right" id="summoner-slot-1"></div>
       </div>
     </div>
 
@@ -215,12 +224,33 @@
         <div class="rule"><b>过肩摔</b>杰米的第 5 技能（P1 Q / P2 -），无视格挡，把对手摔到身后并削减 1 格驱动。</div>
         <div class="rule"><b>状态</b>灼烧 / 流血持续掉血；眩晕会硬直（眩晕时间已整体缩短）；护盾吸收伤害；霸体减伤；反击姿态反伤。</div>
         <div class="rule"><b>防一套秒</b>同一连段中即将被击杀时，保留 18% 体力并获得 1.4 秒霸体（免硬直与眩晕、减伤 45%），触发后 12 秒内不会再次触发；霸体期间不会被继续连段击杀。</div>
+        <div class="rule"><b>召唤师技能</b>选人页为 P1 / P2 各选择 1 个；对局中 P1 按 V、P2 按 , 释放，独立冷却，不消耗驱动与能量。</div>
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 47 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 48 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V3.9.0</b><span>2026-12-22 21:21</span><em>召唤师技能 · 豪轲栋伤害强化 · 全角色技能审计</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>召唤师技能</h4><ul>
+              <li>新增 7 种：闪现、治疗术、终结、狂暴、疾跑、净化、弱化。</li>
+              <li>选人页可为 P1 / P2 各自选择；对局中 P1 按 V、P2 按 , 释放。</li>
+              <li>独立冷却且不消耗驱动与能量，冷却显示在技能栏下方。</li>
+              <li>平衡：冷却 20–45 秒；治疗 22% 体力；狂暴 7 秒攻击 +28%；疾跑 6 秒移速 +40%；净化 1.5 秒免控；弱化 5 秒减伤 30%。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>豪轲栋</h4><ul>
+              <li>霸王拳 2.2→3.0、天龙脚 2.0→2.7、破界一击 2.6→3.5、影分身乱舞 2.4→3.2。</li>
+              <li>超必杀霸者天临 3.9→5.0，整体伤害大幅提升；基础生命与攻防数值不变。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>技能审计</h4><ul>
+              <li>63 名角色全部技能与超必杀逐项运行，未发现报错、NaN 或动作失效。</li>
+              <li>攻击技能均能正常造成伤害；王从天降需按跳跃主动下砸或 5 秒自动下砸。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V3.8.0</b><span>2026-12-22 21:12</span><em>缩短眩晕时间 · 新增防一套秒霸体保护</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>眩晕调整</h4><ul>
@@ -969,10 +999,10 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=3.8.0"></script>
-<script src="js/sfx.js?v=3.8.0"></script>
-<script src="js/fight.js?v=3.8.0"></script>
-<script src="js/render.js?v=3.8.0"></script>
-<script src="js/game.js?v=3.8.0"></script>
+<script src="js/roster.js?v=3.9.0"></script>
+<script src="js/sfx.js?v=3.9.0"></script>
+<script src="js/fight.js?v=3.9.0"></script>
+<script src="js/render.js?v=3.9.0"></script>
+<script src="js/game.js?v=3.9.0"></script>
 </body>
 </html>

@@ -42,6 +42,7 @@
     banMode: false,
     picker: 0,
     filter: '全部',
+    summoners: ['flash', 'heal'],
     doubleJump: true,
     battle: null,
     paused: false,
@@ -99,6 +100,7 @@
     jump: ['KeyC'], crouch: ['KeyX'],
     light: ['KeyJ'], heavy: ['KeyK'], kick: ['KeyL'],
     impact: ['KeyE'], parry: ['KeyR'], rush: ['KeyF'], super: ['Space'], burst: ['KeyT'],
+    summoner: ['KeyV'],
     skills: [['KeyU'], ['KeyI'], ['KeyO'], ['KeyP'], ['KeyQ']]
   };
   var P2MAP = {
@@ -107,6 +109,7 @@
     light: ['Digit1', 'Numpad1'], heavy: ['Digit2', 'Numpad2'], kick: ['Digit3', 'Numpad3'],
     impact: ['Digit4', 'Numpad4'], parry: ['Digit5', 'Numpad5'], rush: ['Digit6', 'Numpad6'],
     super: ['Enter', 'NumpadEnter'], burst: ['Equal', 'NumpadAdd'],
+    summoner: ['Comma'],
     skills: [['Digit7', 'Numpad7'], ['Digit8', 'Numpad8'], ['Digit9', 'Numpad9'], ['Digit0', 'Numpad0'], ['Minus', 'NumpadSubtract']]
   };
   var GAME_KEYS = {};
@@ -159,6 +162,7 @@
         impact: wasPressed(map.impact), parry: wasPressed(map.parry), rush: wasPressed(map.rush),
         super: wasPressed(map.super),
         burst: wasPressed(map.burst),
+        summoner: wasPressed(map.summoner),
         skills: map.skills.map(wasPressed)
       }
     };
@@ -566,9 +570,37 @@
   }
 
   var KEYGUIDE = {
-    0: { left: 'A', right: 'D', up: 'W', down: 'S', light: 'J', heavy: 'K', kick: 'L', impact: 'E', parry: 'R', rush: 'F', super: '空格', burst: 'T', skills: ['U', 'I', 'O', 'P', 'Q'] },
-    1: { left: '←', right: '→', up: '↑', down: '↓', light: '1', heavy: '2', kick: '3', impact: '4', parry: '5', rush: '6', super: '回车', burst: '=', skills: ['7', '8', '9', '0', '-'] }
+    0: { left: 'A', right: 'D', up: 'W', down: 'S', light: 'J', heavy: 'K', kick: 'L', impact: 'E', parry: 'R', rush: 'F', super: '空格', burst: 'T', summoner: 'V', skills: ['U', 'I', 'O', 'P', 'Q'] },
+    1: { left: '←', right: '→', up: '↑', down: '↓', light: '1', heavy: '2', kick: '3', impact: '4', parry: '5', rush: '6', super: '回车', burst: '=', summoner: ',', skills: ['7', '8', '9', '0', '-'] }
   };
+
+  function summonerDef(id) {
+    var list = window.SUMMONERS || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0];
+  }
+
+  function buildSummonerChip(i) {
+    var s = summonerDef(S.battle.summoners[i]);
+    var slot = $('summoner-slot-' + i);
+    if (!slot || !s) return;
+    slot.innerHTML = '<div class="sk summoner-sk" id="summoner-chip-' + i + '">' +
+      '<kbd>' + KEYGUIDE[i].summoner + '</kbd>' +
+      '<span class="sk-n">' + s.name + '</span>' +
+      '<span class="sk-s">就绪</span>' +
+      '<i class="sk-bar"></i></div>';
+  }
+
+  function updateSummonerChip(i) {
+    var chip = $('summoner-chip-' + i);
+    if (!chip) return;
+    var s = summonerDef(S.battle.summoners[i]);
+    var cd = S.battle.sumCd[i] || 0;
+    chip.classList.toggle('ready', cd <= 0);
+    chip.classList.toggle('cool', cd > 0);
+    chip.querySelector('.sk-s').textContent = cd > 0 ? Math.ceil(cd) + 's' : '就绪';
+    chip.querySelector('.sk-bar').style.width = cd > 0 ? ((1 - cd / s.cd) * 100) + '%' : '100%';
+  }
 
   function skillNameFor(f, idx) {
     if (idx === 4 && f.burstT > 0) {
@@ -593,7 +625,8 @@
       '<span>' + moveTxt + '</span>' +
       '<span>轻拳 ' + k.light + ' · 重拳 ' + k.heavy + ' · 踢 ' + k.kick + ' · 驱动爆发 ' + k.impact + '</span>' +
       '<span>技能 ' + list + '</span>' +
-      '<span>超必杀 ' + k.super + ' ' + f.def.super.n + ' · 招架 ' + k.parry + ' · 冲刺 ' + k.rush + burstTxt + '</span>';
+      '<span>超必杀 ' + k.super + ' ' + f.def.super.n + ' · 招架 ' + k.parry + ' · 冲刺 ' + k.rush + burstTxt + '</span>' +
+      '<span>召唤师技能 ' + k.summoner + ' ' + summonerDef(S.battle.summoners[i]).name + '</span>';
   }
 
   function setupBattleHUD() {
@@ -614,6 +647,7 @@
       for (var d = 0; d < Fight.MAX_DRIVE; d++) html += '<i><b></b></i>';
       dr.innerHTML = html;
       buildSkillChips(i);
+      buildSummonerChip(i);
       buildCtrl(i);
     }
     var pipCount = b.teams ? 3 : 2;
@@ -660,6 +694,7 @@
       if (S.ctrlSig[i] !== sig) { S.ctrlSig[i] = sig; buildCtrl(i); }
       $('meter-fill-' + i).parentElement.classList.toggle('full', f.meter >= 100);
       updateSkillChips(i);
+      updateSummonerChip(i);
     }
     var t = Math.ceil(b.time);
     els.timer.textContent = t < 10 ? '0' + t : String(t);
@@ -687,7 +722,7 @@
   }
 
   function startBattle() {
-    var opts = { doubleJump: S.doubleJump };
+    var opts = { doubleJump: S.doubleJump, summoners: S.summoners.slice(0, 2) };
     if (S.mode === 'ninja') {
       opts.teamMode = true;
       S.battle = Fight.createBattle(S.teamPicks[0].slice(), S.teamPicks[1].slice(), opts);
@@ -859,7 +894,25 @@
     pressed.clear();
   }
 
+  function buildSummonerSelects() {
+    var list = window.SUMMONERS || [];
+    for (var p = 0; p < 2; p++) {
+      (function (side) {
+        var sel = $('summoner-' + side);
+        if (!sel) return;
+        sel.innerHTML = list.map(function (s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
+        sel.value = S.summoners[side];
+        sel.title = summonerDef(S.summoners[side]).d;
+        sel.addEventListener('change', function () {
+          S.summoners[side] = sel.value;
+          sel.title = summonerDef(sel.value).d;
+        });
+      })(p);
+    }
+  }
+
   /* ---------------- 初始化 ---------------- */
+  buildSummonerSelects();
   buildFilters();
   renderGrid();
   renderPicked();
