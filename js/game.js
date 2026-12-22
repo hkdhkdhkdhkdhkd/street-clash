@@ -207,7 +207,10 @@
     var badge;
     if (inTeam) badge = 'P' + (team0 >= 0 ? 1 : 2);
     else if (S.mode === 'ninja') badge = (S.picks[0] === f || S.picks[1] === f) ? '待定' : '';
-    else badge = (S.picks[1] === f && S.picks[0] !== f ? 'P2' : (S.picks[0] === f && S.picks[1] === f ? 'P1/2' : (S.picks[0] === f ? 'P1' : 'P2')));
+    else if (S.picks[1] === f && S.picks[0] === f) badge = 'P1/2';
+    else if (S.picks[0] === f) badge = 'P1';
+    else if (S.picks[1] === f) badge = 'P2';
+    else badge = '';
     return '<button class="' + cls + '" style="--h:' + f.hue + '" data-id="' + f.id + '">' +
       '<span class="card-art"><span class="card-kanji">' + f.kanji + '</span></span>' +
       (f.id === 'haokedong' ? '<span class="card-king">T0</span>' : '') +

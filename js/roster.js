@@ -1,5 +1,5 @@
 /* ==========================================================
-   38 名角色数据
+   63 名角色数据
    字段：hp 体力 / atk 攻击 / def 防御 / spd 速度
    技能：n 名称 / c 驱动消耗 / cd 冷却 / p 威力系数 / e 效果 / d 说明
    效果：pierce 穿透防御 · unguard 无视防御姿态 · stun 眩晕
@@ -611,7 +611,140 @@ window.ROSTER = [
       { n: '求道玉', c: 2, cd: 3, p: 2.5, k: 'projectile', e: ['pierce'], d: '掷出黑色求道玉，穿透部分防御' }
     ],
     super: { n: '神威·空间斩', p: 3.5, e: ['unguard', 'stun'], d: '超必杀 · 将对手拖入神威空间斩击，破防并眩晕' }
+  },
+  {
+    id: 'jinzhengya', name: '津怔昊', en: 'SILENCE', style: '暗影快攻 · 沉默', tag: '速攻', kanji: '默', hue: 190,
+    hp: 100, atk: 14, def: 10, spd: 14,
+    skills: [
+      { n: '无声突袭', c: 1, cd: 1, p: 2.0, k: 'teleport', e: ['unguard'], d: '瞬身贴近对手起手，无法格挡，适合快速抢攻' },
+      { n: '碎影连打', c: 0, cd: 1, p: 1.0, hits: 3, e: ['multi'], d: '三段高速拳脚，衔接普攻压制' },
+      { n: '封喉', c: 1, cd: 2, p: 1.6, k: 'slow', e: ['slow', 'driveDrain'], d: '短距离锁喉，减速并削减 1 格驱动' },
+      { n: '静默架势', c: 0, cd: 2, p: 0, e: ['counter', 'atkUp'], d: '沉入静默，进入反击姿态并提升攻击' },
+      { n: '终式·寂灭', c: 2, cd: 3, p: 2.5, e: ['unguard', 'stun'], d: '贴身终结连段，破防并眩晕' }
+    ],
+    super: { n: '无声终结', p: 3.4, e: ['pierce', 'stun'], d: '超必杀 · 从视野盲区切入的沉默处决' }
+  },
+  {
+    id: 'zhoutianci', name: '洲甜刺', en: 'GUARD', style: '防控反击 · 甜刺', tag: '重装', kanji: '防', hue: 330,
+    hp: 108, atk: 11, def: 14, spd: 9,
+    skills: [
+      { n: '防控屏障', c: 0, cd: 2, p: 0, e: ['shield', 'defUp'], d: '展开防控屏障，获得护盾并强化防御' },
+      { n: '甜刺反击', c: 1, cd: 1, p: 1.4, e: ['counter', 'driveDrain'], d: '架开攻击后反刺，并削减对手驱动' },
+      { n: '封锁线', c: 1, cd: 0, p: 1.5, k: 'projectile', e: ['slow'], d: '远程封锁弹，命中后降低对手移速' },
+      { n: '反制擒拿', c: 1, cd: 2, p: 2.0, e: ['unguard', 'stun'], d: '近身反制擒拿，破防并眩晕' },
+      { n: '全域防控', c: 2, cd: 3, p: 0, e: ['shield', 'armor', 'regen'], d: '短时间全防守护体，减伤并持续回复' }
+    ],
+    super: { n: '绝对防控', p: 2.8, e: ['unguard', 'heal', 'armor'], d: '超必杀 · 防反成功后回复体力并反击' }
+  },
+  {
+    id: 'obito_youth', name: '少年带土', en: 'OBITO', style: '宇智波少年 · 火遁', tag: '速攻', kanji: '火', hue: 20,
+    hp: 97, atk: 11, def: 9, spd: 11,
+    skills: [
+      { n: '豪火球之术', c: 1, cd: 0, p: 1.8, k: 'projectile', e: ['burn'], d: '大范围火遁，命中后持续灼烧' },
+      { n: '锁链鞭打', c: 1, cd: 1, p: 1.7, k: 'pull', range: 210, e: ['unguard'], d: '锁链突进抓取，把对手拉到身前' },
+      { n: '写轮眼', c: 0, cd: 2, p: 0, e: ['counter', 'atkUp'], d: '看破动作，反击并提升攻击' },
+      { n: '凤仙火之术', c: 1, cd: 2, p: 1.2, hits: 3, e: ['multi', 'burn'], d: '三发火球连射，适合灌伤' },
+      { n: '火遁爆发', c: 2, cd: 3, p: 2.2, e: ['unguard', 'burn'], d: '近身火遁爆发，破防并灼烧' }
+    ],
+    super: { n: '豪火灭却', p: 3.2, e: ['burn', 'unguard'], d: '超必杀 · 早期经典大范围火遁' }
+  },
+  {
+    id: 'obito_tobi', name: '阿飞', en: 'TOBI', style: '炸弹陷阱 · 钻地', tag: '技巧', kanji: '爆', hue: 28,
+    hp: 100, atk: 12, def: 10, spd: 11,
+    skills: [
+      { n: '空中轰炸', c: 1, cd: 0, p: 1.6, k: 'projectile', e: ['multi'], d: '空中投掷炸弹，远程压制' },
+      { n: '钻地突进', c: 1, cd: 1, p: 1.7, k: 'teleport', e: ['unguard'], d: '钻入地下绕到对手身侧突袭' },
+      { n: '炸弹陷阱', c: 1, cd: 2, p: 1.4, k: 'slow', e: ['stun', 'burn'], d: '埋设陷阱，触发后眩晕并灼烧' },
+      { n: '起爆符连爆', c: 1, cd: 2, p: 1.2, hits: 3, e: ['multi', 'burn'], d: '连续引爆起爆符，拉扯战局' },
+      { n: '大爆炸', c: 2, cd: 3, p: 2.3, e: ['unguard'], d: '近身大范围爆炸，破防击退' }
+    ],
+    super: { n: '炸弹雨', p: 3.3, e: ['multi', 'burn'], d: '超必杀 · 大范围炸弹雨覆盖' }
+  },
+  {
+    id: 'obito_masked', name: '虎皮带土', en: 'MASKED', style: '神威 · 豪火灭失', tag: '均衡', kanji: '虎', hue: 16,
+    hp: 104, atk: 13, def: 11, spd: 12,
+    skills: [
+      { n: '豪火灭失', c: 1, cd: 0, p: 2.0, k: 'projectile', e: ['burn'], d: '大范围火焰横扫，可扫地' },
+      { n: '神威', c: 1, cd: 1, p: 2.0, k: 'teleport', e: ['unguard'], d: '虚化突进抓取，经典无敌位移' },
+      { n: '龙炎放歌', c: 1, cd: 2, p: 1.3, hits: 2, e: ['multi', 'burn'], d: '火龙连段，压制与灌伤兼备' },
+      { n: '虚化', c: 0, cd: 2, p: 0, e: ['counter', 'defUp'], d: '短时间虚化，反击并强化防御' },
+      { n: '暴风乱舞', c: 2, cd: 3, p: 2.4, e: ['unguard', 'burn'], d: '火遁与神威配合的破防连段' }
+    ],
+    super: { n: '大火遁·豪火灭却', p: 3.5, e: ['burn', 'unguard'], d: '超必杀 · 老牌高伤大范围火遁' }
+  },
+  {
+    id: 'obito_rage', name: '暴怒带土', en: 'RAGE', style: '暴走 · 木遁', tag: '重装', kanji: '怒', hue: 2,
+    hp: 106, atk: 14, def: 11, spd: 12,
+    skills: [
+      { n: '暴走', c: 0, cd: 2, p: 0, e: ['armor', 'atkUp'], d: '开启虚化暴走，减伤并强化攻击' },
+      { n: '木遁·扦插', c: 1, cd: 1, p: 1.9, e: ['unguard', 'stun'], d: '木遁长距离抓取，破防并眩晕' },
+      { n: '暴走突进', c: 1, cd: 1, p: 2.2, k: 'teleport', e: ['unguard'], d: '暴走状态下突进抓取，压制力强' },
+      { n: '皆布袋之术', c: 1, cd: 2, p: 1.3, hits: 3, e: ['multi'], d: '巨手连续拍击，范围压制' },
+      { n: '暴走连击', c: 2, cd: 3, p: 2.4, e: ['unguard'], d: '暴走强化后的多段重击' }
+    ],
+    super: { n: '木遁·树界降诞', p: 3.6, e: ['unguard', 'stun'], d: '超必杀 · 木遁大范围重击' }
+  },
+  {
+    id: 'obito_war', name: '破面带土', en: 'WAR', style: '十尾 · 神威', tag: '技巧', kanji: '破', hue: 280,
+    hp: 104, atk: 14, def: 11, spd: 12,
+    skills: [
+      { n: '木遁·扦插', c: 1, cd: 0, p: 1.9, k: 'projectile', e: ['unguard'], d: '远程木刺起手，命中后压制' },
+      { n: '神威', c: 0, cd: 2, p: 0, e: ['counter', 'atkUp'], d: '完美虚化反击，强化后续攻击' },
+      { n: '黑棒突进', c: 1, cd: 1, p: 2.1, k: 'teleport', e: ['unguard'], d: '黑棒突进抓取，虚实切换起手' },
+      { n: '爆风乱舞', c: 1, cd: 2, p: 1.35, hits: 3, e: ['multi', 'burn'], d: '火遁与木遁连携，多段灌伤' },
+      { n: '超·神威', c: 2, cd: 3, p: 2.3, e: ['unguard', 'stun'], d: '强化神威抓取，破防并眩晕' }
+    ],
+    super: { n: '通灵十尾', p: 3.6, e: ['unguard', 'stun'], d: '超必杀 · 通灵十尾的大范围毁灭攻击' }
+  },
+  {
+    id: 'obito_rednight', name: '红夜带土', en: 'REDNIGHT', style: '三段神威 · 剑气', tag: '速攻', kanji: '夜', hue: 300,
+    hp: 100, atk: 13, def: 10, spd: 13,
+    skills: [
+      { n: '虚妄月华', c: 1, cd: 0, p: 1.9, k: 'projectile', e: ['pierce'], d: '向前斩出月华剑气，远程起手' },
+      { n: '三段神威', c: 0, cd: 2, p: 0, e: ['counter', 'shield'], d: '多段虚化，规避攻击并获得护盾' },
+      { n: '神威剑气', c: 1, cd: 1, p: 1.7, k: 'projectile', e: ['pierce'], d: '虚化中放出剑气，远程摸奖' },
+      { n: '锁链抓取', c: 1, cd: 2, p: 1.8, k: 'pull', range: 210, e: ['unguard'], d: '锁链把对手拉近，衔接斩击' },
+      { n: '永夜斩', c: 2, cd: 3, p: 2.4, e: ['unguard'], d: '多段虚化后的下劈重击' }
+    ],
+    super: { n: '永夜', p: 3.5, e: ['unguard', 'pierce'], d: '超必杀 · 永夜特写斩杀' }
+  },
+  {
+    id: 'obito_ronin', name: '漂泊带土', en: 'RONIN', style: '武士刀 · 神威', tag: '技巧', kanji: '浪', hue: 210,
+    hp: 102, atk: 13, def: 10, spd: 13,
+    skills: [
+      { n: '一瞬', c: 1, cd: 1, p: 1.8, k: 'teleport', e: ['unguard', 'atkUp'], d: '多方向瞬身，起手后提升攻击' },
+      { n: '招架', c: 0, cd: 2, p: 0, e: ['counter', 'defUp'], d: '武士刀招架，成功后反击' },
+      { n: '一闪', c: 1, cd: 0, p: 1.8, k: 'projectile', e: ['pierce'], d: '刀鞘与远程斩击，快速起手' },
+      { n: '神威虚化', c: 0, cd: 2, p: 0, e: ['shield', 'armor'], d: '清空能量虚化，规避伤害' },
+      { n: '天地斩', c: 2, cd: 3, p: 2.3, e: ['unguard'], d: '拔刀全力斩，破防击飞' }
+    ],
+    super: { n: '天地灭尽', p: 3.6, e: ['unguard', 'stun'], d: '超必杀 · 嘲讽状态下的居合斩' }
+  },
+  {
+    id: 'obito_jubi', name: '十尾带土', en: 'JUBI', style: '六道 · 求道玉', tag: '均衡', kanji: '六', hue: 260,
+    hp: 108, atk: 14, def: 12, spd: 11,
+    skills: [
+      { n: '求道焦土', c: 1, cd: 0, p: 2.0, k: 'projectile', e: ['pierce'], d: '求道玉光束远程摸奖，穿透防御' },
+      { n: '阴阳遁', c: 0, cd: 2, p: 0, e: ['shield', 'armor', 'counter'], d: '多段格挡，成功后抓取反击' },
+      { n: '十字奉火', c: 1, cd: 2, p: 1.3, hits: 3, e: ['multi', 'burn'], d: '大范围十字火焰，持续灼烧' },
+      { n: '沼之矛', c: 1, cd: 2, p: 2.0, k: 'pull', range: 230, e: ['unguard', 'stun'], d: '求道玉化矛抓取，破防眩晕' },
+      { n: '求道玉光束', c: 2, cd: 3, p: 2.2, e: ['pierce', 'driveDrain'], d: '求道玉光束扫射，削驱动' }
+    ],
+    super: { n: '六道·毁灭', p: 3.7, e: ['unguard', 'stun'], d: '超必杀 · 六道大范围毁灭攻击' }
+  },
+  {
+    id: 'madara_whitemask', name: '白面具斑', en: 'WHITEMASK', style: '火龙卷 · 外道魔像', tag: '均衡', kanji: '白', hue: 220,
+    hp: 106, atk: 13, def: 11, spd: 11,
+    skills: [
+      { n: '火龙卷', c: 1, cd: 0, p: 1.9, k: 'projectile', e: ['multi', 'burn'], d: '火龙卷推进，远程多段灼烧' },
+      { n: '神威', c: 1, cd: 1, p: 1.9, k: 'teleport', e: ['unguard'], d: '虚化位移绕后，无法格挡' },
+      { n: '外道魔像', c: 1, cd: 2, p: 2.1, k: 'pull', range: 230, e: ['unguard'], d: '魔像锁链抓取，拉到身前' },
+      { n: '宇智波反弹', c: 0, cd: 2, p: 0, e: ['counter', 'defUp'], d: '以团扇反弹攻击，反击并强化防御' },
+      { n: '火遁·龙炎', c: 2, cd: 3, p: 2.3, e: ['unguard', 'burn'], d: '近距离龙炎爆发，破防灼烧' }
+    ],
+    super: { n: '外道·魔像', p: 3.5, e: ['unguard', 'stun'], d: '超必杀 · 外道魔像大范围镇压' }
   }
+
 ];
 
 /* ==========================================================
@@ -665,5 +798,7 @@ window.SUPER_ANIM = {
   luke: 'luke', jamie: 'jamie', yuxiangwei: 'stink', zhengguyuan: 'bone', haokedong: 'king',
   shenjishuai: 'elbow', zouyuetian: 'toad', weidaishushu: 'belly', zhangyichen: 'soccer',
   naruto: 'rasengan', sasuke: 'chidori', haruno: 'sakura', kakashi: 'raikiri', gaara: 'sand', hinata: 'gentle',
-  obito: 'kamui'
+  obito: 'kamui', jinzhengya: 'rush', zhoutianci: 'buff', obito_youth: 'hadouken', obito_tobi: 'viper',
+  obito_masked: 'kamui', obito_rage: 'zangief', obito_war: 'kamui', obito_rednight: 'raikiri',
+  obito_ronin: 'kamui', obito_jubi: 'seth', madara_whitemask: 'akuma'
 };
