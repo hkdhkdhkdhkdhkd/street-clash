@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=3.9.0">
+<link rel="stylesheet" href="style.css?v=4.0.0">
 </head>
 <body>
 <div id="app">
@@ -29,17 +29,18 @@
     <div class="title-bg"></div>
     <div class="title-lines"></div>
     <div class="title-wrap">
-      <div class="kicker">REAL-TIME VERSUS · 63 FIGHTERS · SAME KEYBOARD</div>
+      <div class="kicker">REAL-TIME VERSUS · 63 FIGHTERS · LOCAL &amp; ONLINE</div>
       <h1 class="logo"><span class="l1">STREET</span><span class="l2">CLASH</span></h1>
       <div class="logo-cn">街 霸 · 实 时 对 决</div>
       <p class="tagline">同一台电脑，两名玩家实时对战。<br>移动、跳跃、拳脚、专属技能与超必杀，全部即时操作。</p>
       <div class="title-actions">
         <button id="btn-start" class="btn btn-hero">街霸模式 1v1</button>
+        <button id="btn-online" class="btn btn-hero btn-online">联机对战 1v1</button>
         <button id="btn-start-ninja" class="btn btn-hero">火影模式 3v3</button>
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">63 名角色 · 街霸 1v1 / 火影 3v3 · 经典横版实时对战 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V3.9.0 · 更新于 2026-12-22 21:21</div>
+      <div class="version-line">V4.0.0 · 更新于 2026-12-23 19:18</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -124,6 +125,7 @@
       <div class="hud-center">
         <div class="timer" id="timer">99</div>
         <div class="round-label" id="round-label">ROUND 1</div>
+        <div class="net-status" id="net-status" hidden></div>
         <div class="pips" id="pips"></div>
       </div>
 
@@ -225,12 +227,33 @@
         <div class="rule"><b>状态</b>灼烧 / 流血持续掉血；眩晕会硬直（眩晕时间已整体缩短）；护盾吸收伤害；霸体减伤；反击姿态反伤。</div>
         <div class="rule"><b>防一套秒</b>同一连段中即将被击杀时，保留 18% 体力并获得 1.4 秒霸体（免硬直与眩晕、减伤 45%），触发后 12 秒内不会再次触发；霸体期间不会被继续连段击杀。</div>
         <div class="rule"><b>召唤师技能</b>选人页为 P1 / P2 各选择 1 个；对局中 P1 按 V、P2 按 , 释放，独立冷却，不消耗驱动与能量。</div>
+        <div class="rule"><b>联机 1v1</b>标题页「联机对战 1v1」，房主创建 6 位房间码，客机输入加入。房间码只用于握手，对战输入走 WebRTC 直连，不经过游戏服务器；同机房/局域网延迟最低。连不上时可使用手动连接，复制连接码互发即可。联机暂不支持禁用角色与 3v3。</div>
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 48 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 49 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V4.0.0</b><span>2026-12-23 19:18</span><em>联机对战 1v1 · WebRTC 直连 · 固定 60Hz</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>联机对战</h4><ul>
+              <li>标题页新增「联机对战 1v1」，房主创建 6 位房间码，客机输入加入。</li>
+              <li>WebRTC P2P 直连，房间码只用于握手，对战输入不经过游戏服务器。</li>
+              <li>同机房/局域网 RTT 通常个位数，自动使用 2 帧输入延迟；网络变差时自动提高到 3–5 帧。</li>
+              <li>双方各自选择角色与召唤师技能，锁定后同步开局；房主固定为 P1，客机固定为 P2。</li>
+              <li>对局中显示 Ping 与当前输入延迟；支持同步暂停、回合继续、返回选人。</li>
+              <li>提供手动连接模式：复制邀请码/回复码互发，不依赖任何第三方信令服务。</li>
+              <li>联机暂不支持禁用角色与 3v3；单机双人模式、角色平衡与全部技能保持不变。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>底层</h4><ul>
+              <li>主循环改为固定 60Hz 逻辑步进，渲染帧率变化不再影响战斗速度。</li>
+              <li>联机输入使用位掩码交换，双方跑同一套确定性战斗逻辑，每帧只同步输入。</li>
+              <li>断线时暂停对局并提示，可选择返回标题；不会影响本地双人模式。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V3.9.0</b><span>2026-12-22 21:21</span><em>召唤师技能 · 豪轲栋伤害强化 · 全角色技能审计</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>召唤师技能</h4><ul>
@@ -999,10 +1022,61 @@
   </div>
 
 </div>
-<script src="js/roster.js?v=3.9.0"></script>
-<script src="js/sfx.js?v=3.9.0"></script>
-<script src="js/fight.js?v=3.9.0"></script>
-<script src="js/render.js?v=3.9.0"></script>
-<script src="js/game.js?v=3.9.0"></script>
+
+<!-- ============ 联机大厅 ============ -->
+<div class="online-modal" id="online-modal" hidden>
+  <div class="online-card">
+    <button class="online-x" id="online-close" title="关闭">×</button>
+    <div class="online-kicker">ONLINE VERSUS</div>
+    <h2>联机对战 <span>1v1</span></h2>
+    <p class="online-hint" id="online-hint">同一机房 / 局域网会走 P2P 直连，延迟最低。房间码只用于握手，对战数据不经过服务器。</p>
+
+    <div id="online-home" class="online-home">
+      <button id="online-create" class="btn btn-hero">创建房间</button>
+      <div class="online-join-row">
+        <input id="online-code" class="online-input" maxlength="6" autocomplete="off" placeholder="输入 6 位房间码">
+        <button id="online-join" class="btn btn-ghost">加入</button>
+      </div>
+      <button id="online-manual-btn" class="online-link">连不上？使用手动连接（不依赖服务器）</button>
+    </div>
+
+    <div id="online-wait" class="online-wait" hidden>
+      <div class="online-room-label">房间码</div>
+      <div class="online-room-code" id="online-room-code">------</div>
+      <div class="online-status" id="online-status">正在创建...</div>
+      <button id="online-cancel" class="btn btn-ghost">取消</button>
+    </div>
+
+    <div id="online-manual" class="online-manual" hidden>
+      <p>复制连接码，通过聊天工具发给对方。整个握手不经过任何服务器。</p>
+      <div class="online-manual-actions" id="manual-actions">
+        <button id="manual-host" class="btn btn-hero">我是房主，生成邀请码</button>
+        <button id="manual-guest" class="btn btn-ghost">我是客机，粘贴邀请码</button>
+      </div>
+      <label class="online-field" id="manual-input-wrap" hidden>
+        <span id="manual-input-label">粘贴对方的连接码</span>
+        <textarea id="manual-in" class="online-textarea" spellcheck="false"></textarea>
+      </label>
+      <button id="manual-gen" class="btn btn-hero" hidden>生成我的连接码</button>
+      <label class="online-field" id="manual-output-wrap" hidden>
+        <span>把我的连接码发给对方</span>
+        <textarea id="manual-out" class="online-textarea" readonly spellcheck="false"></textarea>
+      </label>
+      <button id="manual-apply" class="btn btn-hero" hidden>应用对方的连接码并完成连接</button>
+      <div class="online-status" id="manual-status"></div>
+      <button id="manual-back" class="btn btn-ghost btn-sm">返回房间码模式</button>
+    </div>
+
+    <div class="online-foot">建议双方使用同一版本 · 联机模式暂不支持禁用角色与 3v3</div>
+  </div>
+</div>
+
+<script src="js/roster.js?v=4.0.0"></script>
+<script src="js/peerjs.min.js?v=4.0.0"></script>
+<script src="js/net.js?v=4.0.0"></script>
+<script src="js/sfx.js?v=4.0.0"></script>
+<script src="js/fight.js?v=4.0.0"></script>
+<script src="js/render.js?v=4.0.0"></script>
+<script src="js/game.js?v=4.0.0"></script>
 </body>
 </html>

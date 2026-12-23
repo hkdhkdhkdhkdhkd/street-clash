@@ -54,7 +54,17 @@
     hpShow: [100, 100],
     hudIds: ['', ''],
     hudAcc: 0,
-    last: 0
+    last: 0,
+    acc: 0,
+    online: false,
+    onlineSide: 0,
+    onlineNet: null,
+    netFrame: 0,
+    netDelay: 2,
+    netLocalQ: {},
+    netRemoteQ: {},
+    netReady: false,
+    netStarting: false
   };
 
   var FILTERS = ['全部', '均衡', '速攻', '重装', '技巧', '远程'];
@@ -168,6 +178,219 @@
     };
   }
 
+  /* ---------------- 联机输入编码 ---------------- */
+  var FIXED_DT = 1 / 60;
+
+  function netInputBits(map) {
+    var b = 0;
+    if (isHeld(map.left)) b |= 1;
+    if (isHeld(map.right)) b |= 2;
+    if (isHeld(map.up)) b |= 4;
+    if (isHeld(map.down)) b |= 8;
+    if (wasPressed(map.up)) b |= 16;
+    if (wasPressed(map.light)) b |= 32;
+    if (wasPressed(map.heavy)) b |= 64;
+    if (wasPressed(map.kick)) b |= 128;
+    if (wasPressed(map.impact)) b |= 256;
+    if (wasPressed(map.parry)) b |= 512;
+    if (wasPressed(map.rush)) b |= 1024;
+    if (wasPressed(map.super)) b |= 2048;
+    if (wasPressed(map.burst)) b |= 4096;
+    if (wasPressed(map.summoner)) b |= 8192;
+    for (var i = 0; i < 5; i++) if (wasPressed(map.skills[i])) b |= 16384 << i;
+    pressed.clear();
+    return b;
+  }
+
+  function inputFromBits(b) {
+    return {
+      held: { left: !!(b & 1), right: !!(b & 2), up: !!(b & 4), down: !!(b & 8) },
+      press: {
+        up: !!(b & 16), light: !!(b & 32), heavy: !!(b & 64), kick: !!(b & 128),
+        impact: !!(b & 256), parry: !!(b & 512), rush: !!(b & 1024),
+        super: !!(b & 2048), burst: !!(b & 4096), summoner: !!(b & 8192),
+        skills: [
+          !!(b & 16384), !!(b & 32768), !!(b & 65536),
+          !!(b & 131072), !!(b & 262144)
+        ]
+      }
+    };
+  }
+
+  function onlineSend(msg) {
+    if (S.onlineNet) S.onlineNet.send(msg);
+  }
+
+  function initNetFight(delay) {
+    S.netFrame = 0;
+    S.netLocalQ = {};
+    S.netRemoteQ = {};
+    S.netDelay = Math.max(2, Math.min(6, delay || 2));
+    S.netReady = true;
+    S.netStarting = true;
+    var map = S.onlineSide === 0 ? P1MAP : P2MAP;
+    // 先把前几帧的输入排好并发出，避免开局互相等待
+    for (var i = 0; i < S.netDelay; i++) {
+      var bits = netInputBits(map);
+      S.netLocalQ[i] = bits;
+      onlineSend({ t: 'input', f: i, b: bits });
+    }
+  }
+
+  function netStep() {
+    if (!S.netReady) return false;
+    var f = S.netFrame;
+    var sched = f + S.netDelay;
+    if (S.netLocalQ[sched] === undefined) {
+      var map = S.onlineSide === 0 ? P1MAP : P2MAP;
+      var bits = netInputBits(map);
+      S.netLocalQ[sched] = bits;
+      onlineSend({ t: 'input', f: sched, b: bits });
+    }
+    var lb = S.netLocalQ[f];
+    var rb = S.netRemoteQ[f];
+    if (lb === undefined || rb === undefined) return false;
+    delete S.netLocalQ[f];
+    delete S.netRemoteQ[f];
+    var li = inputFromBits(lb);
+    var ri = inputFromBits(rb);
+    S.battle.update(FIXED_DT, S.onlineSide === 0 ? [li, ri] : [ri, li]);
+    S.netFrame++;
+    return true;
+  }
+
+  function applyOnlinePick(msg) {
+    if (!S.online) return;
+    var f = ROSTER.find(function (x) { return x.id === msg.id; });
+    if (!f) return;
+    var other = 1 - S.onlineSide;
+    S.picks[other] = f;
+    if (msg.sum) {
+      S.summoners[other] = msg.sum;
+      var sel = $('summoner-' + other);
+      if (sel) { sel.value = msg.sum; sel.title = summonerDef(msg.sum).d; }
+    }
+    renderGrid();
+    renderPicked();
+  }
+
+  function maybeStartOnline() {
+    if (!S.online || S.onlineSide !== 0 || S.netStarting) return;
+    if (!S.locked[0] || !S.locked[1] || !S.picks[0] || !S.picks[1]) return;
+    S.netStarting = true;
+    var cfg = {
+      p1: S.picks[0].id,
+      p2: S.picks[1].id,
+      sum: [S.summoners[0], S.summoners[1]],
+      dj: S.doubleJump,
+      delay: S.onlineNet ? S.onlineNet.inputDelay() : 2
+    };
+    startBattle(true);
+    onlineSend({ t: 'start', cfg: cfg });
+    initNetFight(cfg.delay);
+  }
+
+  function applyOnlineStart(cfg) {
+    if (!cfg) return;
+    var a = ROSTER.find(function (x) { return x.id === cfg.p1; });
+    var b = ROSTER.find(function (x) { return x.id === cfg.p2; });
+    if (!a || !b) return;
+    S.picks = [a, b];
+    S.summoners = [cfg.sum[0] || 'flash', cfg.sum[1] || 'heal'];
+    S.doubleJump = !!cfg.dj;
+    renderDoubleJump();
+    S.netStarting = true;
+    startBattle(true);
+    initNetFight(cfg.delay);
+    closeOnlineModal();
+  }
+
+  function advanceOnlineRound() {
+    var b = S.battle;
+    if (!b || b.phase !== 'roundOver') return;
+    closeOverlay();
+    b.nextRound();
+    S.endPending = false;
+    S.lastPhase = 'intro';
+    S.lastMsg = '';
+    S.acc = 0;
+    updateHUD(0);
+    showMsg('ROUND ' + b.round);
+  }
+
+  function handleNetMessage(msg) {
+    if (!msg || !msg.t) return;
+    if (msg.t === 'pick') { applyOnlinePick(msg); return; }
+    if (msg.t === 'sum') {
+      var other = 1 - S.onlineSide;
+      if (S.locked[other]) return;
+      S.summoners[other] = msg.sum;
+      var sel = $('summoner-' + other);
+      if (sel) { sel.value = msg.sum; sel.title = summonerDef(msg.sum).d; }
+      return;
+    }
+    if (msg.t === 'lock') {
+      applyOnlinePick(msg);
+      S.locked[1 - S.onlineSide] = true;
+      renderGrid();
+      renderPicked();
+      maybeStartOnline();
+      return;
+    }
+    if (msg.t === 'start') { applyOnlineStart(msg.cfg); return; }
+    if (msg.t === 'input') {
+      if (S.netReady) S.netRemoteQ[msg.f] = msg.b;
+      return;
+    }
+    if (msg.t === 'nextRoundReq') {
+      if (S.onlineSide === 0) {
+        advanceOnlineRound();
+        onlineSend({ t: 'nextRound' });
+      }
+      return;
+    }
+    if (msg.t === 'nextRound') { advanceOnlineRound(); return; }
+    if (msg.t === 'backSelect') {
+      onlineBackToSelect(false);
+      return;
+    }
+    if (msg.t === 'pause') {
+      S.paused = !!msg.on;
+      S.acc = 0;
+      if (msg.on) {
+        showMsg('对手已暂停');
+      } else if (S.overlayOpen) {
+        closeOverlay();
+      }
+      return;
+    }
+  }
+
+  function handleNetClose(reason) {
+    if (!S.online) {
+      setOnlineStatus(reason || '连接已断开');
+      return;
+    }
+    S.netReady = false;
+    if (S.screen === 'battle') {
+      S.paused = true;
+      openOverlay('ONLINE', '连接已断开', reason || '对手已离开对局', [{
+        label: '返回标题',
+        primary: true,
+        fn: function () {
+          closeOverlay();
+          leaveOnline();
+          show('title');
+        }
+      }]);
+    } else {
+      setOnlineStatus(reason || '连接已断开');
+      S.online = false;
+      S.onlineSide = 0;
+      show('title');
+    }
+  }
+
   /* ---------------- 屏幕 ---------------- */
   function show(name) {
     S.screen = name;
@@ -253,11 +476,25 @@
     }
     var a = S.picks[0], b = S.picks[1];
     var txt = '';
-    if (a) txt += '<span class="pick p1"><b>' + a.name + '</b> ' + a.style + '</span>';
-    else txt += '<span class="pick p1 muted">P1 待选择</span>';
-    if (b) txt += '<span class="pick p2"><b>' + b.name + '</b> ' + b.style + '</span>';
-    else txt += '<span class="pick p2 muted">P2 待选择</span>';
+    if (a) txt += '<span class="pick p1"><b>' + a.name + '</b> ' + a.style + (S.online && S.onlineSide === 0 ? ' · 你' : '') + '</span>';
+    else txt += '<span class="pick p1 muted">' + (S.online && S.onlineSide === 0 ? '你 · 待选择' : 'P1 待选择') + '</span>';
+    if (b) txt += '<span class="pick p2"><b>' + b.name + '</b> ' + b.style + (S.online && S.onlineSide === 1 ? ' · 你' : '') + '</span>';
+    else txt += '<span class="pick p2 muted">' + (S.online && S.onlineSide === 1 ? '你 · 待选择' : 'P2 待选择') + '</span>';
     els.picked.innerHTML = txt;
+
+    if (S.online) {
+      var me = S.onlineSide;
+      els.pickerChip.textContent = S.locked[me]
+        ? '联机 · P' + (me + 1) + ' 已锁定，等待对手'
+        : '联机 · 你是 P' + (me + 1);
+      els.pickerChip.classList.toggle('p2', me === 1);
+      els.lock.textContent = S.locked[me] ? '等待对手' : '锁定角色';
+      els.lock.disabled = S.locked[me] || !S.picks[me];
+      var mySel = $('summoner-' + me);
+      if (mySel) mySel.disabled = S.locked[me];
+      renderBanRow();
+      return;
+    }
 
     els.pickerChip.textContent = S.picker === 0 ? 'P1 选择中' : 'P2 选择中';
     els.pickerChip.classList.toggle('p2', S.picker === 1);
@@ -323,16 +560,22 @@
   function renderBanRow() {
     var s = $('ban-status');
     if (!s) return;
+    var btn = $('btn-ban-mode');
+    if (S.online) {
+      s.innerHTML = '联机模式不可禁用角色';
+      if (btn) { btn.textContent = '联机不可禁用'; btn.disabled = true; }
+      return;
+    }
     var n = S.bans.length;
     s.innerHTML = '已禁用 <span class="' + (n ? 'on' : '') + '">' + n + '</span> 名 · 数量不限' +
       (S.banMode ? ' · 点击角色切换禁用' : '');
-    var btn = $('btn-ban-mode');
     if (!btn) return;
     btn.classList.toggle('active', S.banMode);
     btn.textContent = S.banMode ? '退出禁用' : '进入禁用';
     btn.disabled = !S.banMode && S.locked[S.picker];
   }
   function toggleBanMode() {
+    if (S.online) { flashNotice('联机模式不可禁用角色'); return; }
     if (S.locked[S.picker]) { flashNotice('已锁定，无法禁用'); return; }
     S.banMode = !S.banMode;
     renderBanRow();
@@ -404,6 +647,7 @@
   }
 
   function pick(f) {
+    if (S.online && S.picker !== S.onlineSide) return;
     if (S.locked[S.picker]) return;
     if (isBanned(f)) { flashNotice('该角色已被禁用'); return; }
     if (S.mode === 'ninja') {
@@ -411,12 +655,31 @@
       if (S.picks[1 - S.picker] === f) { flashNotice('该角色正被对手选中'); return; }
     }
     S.picks[S.picker] = f;
+    if (S.online) {
+      onlineSend({ t: 'pick', id: f.id, sum: S.summoners[S.onlineSide] });
+    }
     renderGrid();
     renderDetail(f);
     renderPicked();
   }
 
   function lockPick() {
+    if (S.online) {
+      var me = S.onlineSide;
+      if (S.locked[me] || S.netStarting) return;
+      if (!S.picks[me]) {
+        els.pickerChip.classList.add('shake');
+        setTimeout(function () { els.pickerChip.classList.remove('shake'); }, 400);
+        return;
+      }
+      S.locked[me] = true;
+      S.banMode = false;
+      onlineSend({ t: 'lock', id: S.picks[me].id, sum: S.summoners[me] });
+      renderGrid();
+      renderPicked();
+      maybeStartOnline();
+      return;
+    }
     if (S.locked[S.picker]) return;
     if (!S.picks[S.picker]) {
       els.pickerChip.classList.add('shake');
@@ -467,10 +730,16 @@
     S.picks = [null, null];
     S.locked = [false, false];
     S.teamPicks = [[], []];
-    S.picker = 0;
+    S.picker = S.online ? S.onlineSide : 0;
     S.filter = '全部';
     S.bans = [];
     S.banMode = false;
+    S.netStarting = false;
+    S.netReady = false;
+    S.netFrame = 0;
+    S.netLocalQ = {};
+    S.netRemoteQ = {};
+    S.acc = 0;
     S.hudIds = ['', ''];
     closeBanPwd();
     buildFilters();
@@ -505,12 +774,30 @@
     if (!pool.length) return;
     pick(pool[Math.floor(Math.random() * pool.length)]);
   });
-  $('btn-reset').addEventListener('click', resetSelect);
+  $('btn-reset').addEventListener('click', function () {
+    if (S.online) { flashNotice('联机模式直接点其他角色改选'); return; }
+    resetSelect();
+  });
   $('btn-ban-mode').addEventListener('click', toggleBanMode);
-  $('btn-start').addEventListener('click', function () { S.mode = 'street'; resetSelect(); show('select'); });
+  $('btn-start').addEventListener('click', function () {
+    if (S.online) leaveOnline();
+    S.mode = 'street';
+    resetSelect();
+    syncSummonerLocks();
+    show('select');
+  });
   var ninjaStart = $('btn-start-ninja');
-  if (ninjaStart) ninjaStart.addEventListener('click', function () { S.mode = 'ninja'; resetSelect(); show('select'); });
-  $('btn-back-title').addEventListener('click', function () { show('title'); });
+  if (ninjaStart) ninjaStart.addEventListener('click', function () {
+    if (S.online) leaveOnline();
+    S.mode = 'ninja';
+    resetSelect();
+    syncSummonerLocks();
+    show('select');
+  });
+  $('btn-back-title').addEventListener('click', function () {
+    if (S.online) leaveOnline();
+    show('title');
+  });
 
   // 二段跳开关（选人页）
   var djBtn = $('btn-dj');
@@ -518,6 +805,7 @@
     if (!djBtn) return;
     djBtn.classList.toggle('on', S.doubleJump);
     djBtn.querySelector('b').textContent = S.doubleJump ? '开' : '关';
+    djBtn.disabled = S.online && S.onlineSide !== 0;
   }
   if (djBtn) {
     djBtn.addEventListener('click', function () {
@@ -662,6 +950,15 @@
 
   function updateHUD(dt) {
     var b = S.battle;
+    var ns = $('net-status');
+    if (ns) {
+      if (S.online && S.onlineNet) {
+        ns.hidden = false;
+        ns.textContent = 'PING ' + (S.onlineNet.rtt || 0) + 'ms · ' + S.netDelay + 'F';
+      } else {
+        ns.hidden = true;
+      }
+    }
     for (var i = 0; i < 2; i++) {
       var f = b.f[i];
       // 3v3 换人后：姓名 / 技能 / 键位提示全部刷新
@@ -721,7 +1018,7 @@
     }
   }
 
-  function startBattle() {
+  function startBattle(skipNet) {
     var opts = { doubleJump: S.doubleJump, summoners: S.summoners.slice(0, 2) };
     if (S.mode === 'ninja') {
       opts.teamMode = true;
@@ -736,11 +1033,13 @@
     S.lastMsg = '';
     S.hudAcc = 0;
     S.last = 0;
+    S.acc = 0;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     setupBattleHUD();
     updateHUD(0);
     show('battle');
     showMsg(S.mode === 'ninja' ? '3v3 TEAM BATTLE' : 'ROUND 1');
+    if (S.online && !skipNet) initNetFight(S.onlineNet ? S.onlineNet.inputDelay() : 2);
   }
 
   /* ---------------- 舞台文字 ---------------- */
@@ -788,6 +1087,15 @@
       label: '下一回合 →',
       primary: true,
       fn: function () {
+        if (S.online) {
+          if (S.onlineSide === 0) {
+            advanceOnlineRound();
+            onlineSend({ t: 'nextRound' });
+          } else {
+            onlineSend({ t: 'nextRoundReq' });
+          }
+          return;
+        }
         closeOverlay();
         b.nextRound();
         S.endPending = false;
@@ -814,14 +1122,38 @@
       sub = '<b>P' + (w + 1) + ' · ' + b.f[w].def.name + '</b><br><span class="ov-score">最终比分 ' + b.score[0] + ' : ' + b.score[1] + '</span>';
     }
     openOverlay(kicker, title, sub,
-      [
+      S.online ? [
+        { label: '返回选人', primary: true, fn: function () { onlineBackToSelect(true); } },
+        { label: '退出联机', fn: function () { closeOverlay(); leaveOnline(); show('title'); } }
+      ] : [
         { label: '再战一场', primary: true, fn: function () { closeOverlay(); startBattle(); } },
         { label: '更换角色', fn: function () { closeOverlay(); resetSelect(); show('select'); } },
         { label: '返回标题', fn: function () { closeOverlay(); show('title'); } }
       ]);
   }
 
+  function resumeOnline() {
+    S.paused = false;
+    S.acc = 0;
+    closeOverlay();
+    onlineSend({ t: 'pause', on: false });
+  }
+
   function togglePause() {
+    if (S.online) {
+      if (S.overlayOpen) {
+        if (S.paused) resumeOnline();
+        return;
+      }
+      S.paused = true;
+      S.acc = 0;
+      onlineSend({ t: 'pause', on: true });
+      openOverlay('ONLINE', '已暂停', '联机对局会同步暂停', [
+        { label: '继续', primary: true, fn: function () { resumeOnline(); } },
+        { label: '退出联机', fn: function () { closeOverlay(); leaveOnline(); show('title'); } }
+      ]);
+      return;
+    }
     if (S.overlayOpen) {
       if (S.paused) { closeOverlay(); S.paused = false; }
       return;
@@ -838,52 +1170,79 @@
   }
 
   /* ---------------- 主循环 ---------------- */
+  function afterBattleFrame(dt) {
+    var b = S.battle;
+    // HUD 以约 30Hz 刷新，减少每帧 DOM 写入
+    S.hudAcc += dt;
+    if (S.hudAcc >= 0.033) {
+      updateHUD(S.hudAcc);
+      S.hudAcc = 0;
+    }
+
+    if (b.phase === 'intro' && b.msg !== S.lastMsg) {
+      S.lastMsg = b.msg;
+      showMsg(b.msg);
+    }
+    if (b.phase === 'swap' && b.msg !== S.lastMsg) {
+      S.lastMsg = b.msg;
+      showMsg(b.msg, 'ko');
+    }
+    if (S.lastPhase === 'intro' && b.phase === 'fight') {
+      showMsg('FIGHT!', 'fight');
+      S.lastPhase = 'fight';
+    } else if (b.phase === 'intro') {
+      S.lastPhase = 'intro';
+    } else if (b.phase === 'fight') {
+      S.lastPhase = 'fight';
+    }
+
+    if ((b.phase === 'roundOver' || b.phase === 'matchOver') && !S.endPending) {
+      S.endPending = true;
+      S.endTimer = 0.85;
+      showMsg(b.lastRound && b.lastRound.kind === 'time' ? 'TIME UP' : 'K.O.', 'ko');
+    }
+    if (S.endPending) {
+      S.endTimer -= dt;
+      if (S.endTimer <= 0 && !S.overlayOpen) {
+        if (b.phase === 'matchOver') showMatchEnd();
+        else showRoundEnd();
+      }
+    }
+  }
+
   function loop(ts) {
     requestAnimationFrame(loop);
-    var dt = S.last ? Math.min(0.033, (ts - S.last) / 1000) : 0.016;
+    var dt = S.last ? Math.min(0.1, (ts - S.last) / 1000) : FIXED_DT;
     S.last = ts;
 
     if (S.screen === 'battle' && S.battle) {
       var b = S.battle;
 
       if (!S.paused && !S.overlayOpen) {
-        b.update(dt, [buildInput(P1MAP), buildInput(P2MAP)]);
-        // HUD 以约 30Hz 刷新，减少每帧 DOM 写入
-        S.hudAcc += dt;
-        if (S.hudAcc >= 0.033) {
-          updateHUD(S.hudAcc);
-          S.hudAcc = 0;
-        }
-
-        if (b.phase === 'intro' && b.msg !== S.lastMsg) {
-          S.lastMsg = b.msg;
-          showMsg(b.msg);
-        }
-        if (b.phase === 'swap' && b.msg !== S.lastMsg) {
-          S.lastMsg = b.msg;
-          showMsg(b.msg, 'ko');
-        }
-        if (S.lastPhase === 'intro' && b.phase === 'fight') {
-          showMsg('FIGHT!', 'fight');
-          S.lastPhase = 'fight';
-        } else if (b.phase === 'intro') {
-          S.lastPhase = 'intro';
-        } else if (b.phase === 'fight') {
-          S.lastPhase = 'fight';
-        }
-
-        if ((b.phase === 'roundOver' || b.phase === 'matchOver') && !S.endPending) {
-          S.endPending = true;
-          S.endTimer = 0.85;
-          showMsg(b.lastRound && b.lastRound.kind === 'time' ? 'TIME UP' : 'K.O.', 'ko');
-        }
-        if (S.endPending) {
-          S.endTimer -= dt;
-          if (S.endTimer <= 0 && !S.overlayOpen) {
-            if (b.phase === 'matchOver') showMatchEnd();
-            else showRoundEnd();
+        if (S.online) {
+          S.acc += dt;
+          var netSteps = 0;
+          if (b.phase === 'roundOver' || b.phase === 'matchOver') {
+            S.acc = 0;
+          } else {
+            while (S.acc >= FIXED_DT && netSteps < 4) {
+              if (!netStep()) { S.acc = 0; break; }
+              S.acc -= FIXED_DT;
+              netSteps++;
+              if (b.phase === 'roundOver' || b.phase === 'matchOver') { S.acc = 0; break; }
+            }
+          }
+        } else {
+          S.acc += dt;
+          var steps = 0;
+          while (S.acc >= FIXED_DT && steps < 6) {
+            b.update(FIXED_DT, [buildInput(P1MAP), buildInput(P2MAP)]);
+            pressed.clear();
+            S.acc -= FIXED_DT;
+            steps++;
           }
         }
+        afterBattleFrame(dt);
       } else if (!S.overlayOpen) {
         updateHUD(dt);
       }
@@ -891,7 +1250,7 @@
       Renderer.draw(ctx, b, performance.now() / 1000);
     }
 
-    pressed.clear();
+    if (S.screen !== 'battle' || S.paused || S.overlayOpen) pressed.clear();
   }
 
   function buildSummonerSelects() {
@@ -903,15 +1262,261 @@
         sel.innerHTML = list.map(function (s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
         sel.value = S.summoners[side];
         sel.title = summonerDef(S.summoners[side]).d;
+        sel.disabled = S.online && side !== S.onlineSide;
         sel.addEventListener('change', function () {
+          if (S.online && side !== S.onlineSide) return;
           S.summoners[side] = sel.value;
           sel.title = summonerDef(sel.value).d;
+          if (S.online) onlineSend({ t: 'sum', sum: sel.value });
         });
       })(p);
     }
   }
 
+  /* ---------------- 联机大厅 ---------------- */
+  var onlineModal = $('online-modal');
+  var manualMode = '';
+
+  function setOnlineStatus(text) {
+    var el = $('online-status');
+    if (el) el.textContent = text || '';
+  }
+  function setManualStatus(text) {
+    var el = $('manual-status');
+    if (el) el.textContent = text || '';
+  }
+  function showOnlinePanel(name) {
+    ['home', 'wait', 'manual'].forEach(function (k) {
+      var el = $('online-' + k);
+      if (el) el.hidden = k !== name;
+    });
+  }
+  function openOnlineModal() {
+    if (!onlineModal) return;
+    onlineModal.hidden = false;
+    showOnlinePanel('home');
+    setOnlineStatus('');
+    setManualStatus('');
+  }
+  function closeOnlineModal() {
+    if (onlineModal) onlineModal.hidden = true;
+  }
+  function syncSummonerLocks() {
+    for (var i = 0; i < 2; i++) {
+      var sel = $('summoner-' + i);
+      if (sel) sel.disabled = S.online && i !== S.onlineSide;
+    }
+  }
+  function newOnlineNet() {
+    if (S.onlineNet) S.onlineNet.close(true);
+    var n = new window.NetSession();
+    S.onlineNet = n;
+    n.onStatus = function (text) {
+      setOnlineStatus(text);
+      setManualStatus(text);
+    };
+    n.onOpen = function () { startOnlineSelect(); };
+    n.onMessage = handleNetMessage;
+    n.onClose = handleNetClose;
+    n.onError = function (err) {
+      if (err && err.type === 'peer-unavailable') setOnlineStatus('找不到该房间，请检查房间码');
+    };
+    return n;
+  }
+  function startOnlineSelect() {
+    S.online = true;
+    S.onlineSide = S.onlineNet ? S.onlineNet.side : 0;
+    S.mode = 'street';
+    S.summoners = ['flash', 'heal'];
+    S.bans = [];
+    for (var i = 0; i < 2; i++) {
+      var sel = $('summoner-' + i);
+      if (sel) { sel.value = S.summoners[i]; sel.title = summonerDef(S.summoners[i]).d; }
+    }
+    resetSelect();
+    syncSummonerLocks();
+    renderDoubleJump();
+    closeOnlineModal();
+    show('select');
+  }
+  function leaveOnline() {
+    if (S.onlineNet) { S.onlineNet.close(true); S.onlineNet = null; }
+    S.online = false;
+    S.onlineSide = 0;
+    S.netReady = false;
+    S.netStarting = false;
+    S.paused = false;
+    S.battle = null;
+    S.acc = 0;
+    syncSummonerLocks();
+    renderDoubleJump();
+  }
+  function onlineBackToSelect(notify) {
+    if (notify) onlineSend({ t: 'backSelect' });
+    closeOverlay();
+    S.battle = null;
+    S.paused = false;
+    S.endPending = false;
+    S.overlayOpen = false;
+    resetSelect();
+    syncSummonerLocks();
+    show('select');
+  }
+  function makeRoomCode() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var out = '';
+    for (var i = 0; i < 6; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    return out;
+  }
+
+  function bindOnlineUI() {
+    var onlineBtn = $('btn-online');
+    if (onlineBtn) onlineBtn.addEventListener('click', openOnlineModal);
+    var closeBtn = $('online-close');
+    if (closeBtn) closeBtn.addEventListener('click', function () {
+      if (S.onlineNet && !S.online) { S.onlineNet.close(true); S.onlineNet = null; }
+      closeOnlineModal();
+    });
+    if (onlineModal) onlineModal.addEventListener('click', function (e) {
+      if (e.target === onlineModal) closeOnlineModal();
+    });
+
+    var createBtn = $('online-create');
+    if (createBtn) createBtn.addEventListener('click', function () {
+      var n = newOnlineNet();
+      var code = makeRoomCode();
+      $('online-room-code').textContent = code;
+      showOnlinePanel('wait');
+      setOnlineStatus('正在创建房间...');
+      var tries = 0;
+      n.onError = function (err) {
+        if (err && err.type === 'unavailable-id' && tries < 3) {
+          tries++;
+          code = makeRoomCode();
+          $('online-room-code').textContent = code;
+          n.hostRoom(code);
+          return;
+        }
+        if (err && err.type === 'peer-unavailable') setOnlineStatus('找不到该房间，请检查房间码');
+      };
+      n.hostRoom(code);
+    });
+
+    var joinBtn = $('online-join');
+    if (joinBtn) joinBtn.addEventListener('click', function () {
+      var code = ($('online-code').value || '').trim().toUpperCase();
+      if (code.length !== 6) { setOnlineStatus('请输入 6 位房间码'); return; }
+      var n = newOnlineNet();
+      $('online-room-code').textContent = code;
+      showOnlinePanel('wait');
+      setOnlineStatus('正在连接房主...');
+      n.joinRoom(code);
+    });
+
+    var cancelBtn = $('online-cancel');
+    if (cancelBtn) cancelBtn.addEventListener('click', function () {
+      if (S.onlineNet) { S.onlineNet.close(true); S.onlineNet = null; }
+      showOnlinePanel('home');
+      setOnlineStatus('');
+    });
+
+    var manualBtn = $('online-manual-btn');
+    if (manualBtn) manualBtn.addEventListener('click', function () {
+      manualMode = '';
+      showOnlinePanel('manual');
+      $('manual-actions').hidden = false;
+      $('manual-input-wrap').hidden = true;
+      $('manual-output-wrap').hidden = true;
+      $('manual-gen').hidden = true;
+      $('manual-apply').hidden = true;
+      $('manual-in').value = '';
+      $('manual-out').value = '';
+      setManualStatus('');
+    });
+
+    var backBtn = $('manual-back');
+    if (backBtn) backBtn.addEventListener('click', function () {
+      if (S.onlineNet) { S.onlineNet.close(true); S.onlineNet = null; }
+      showOnlinePanel('home');
+    });
+
+    var hostBtn = $('manual-host');
+    if (hostBtn) hostBtn.addEventListener('click', function () {
+      manualMode = 'host';
+      var n = newOnlineNet();
+      $('manual-actions').hidden = true;
+      $('manual-input-wrap').hidden = true;
+      $('manual-output-wrap').hidden = true;
+      $('manual-gen').hidden = true;
+      $('manual-apply').hidden = true;
+      $('manual-in').value = '';
+      $('manual-out').value = '';
+      setManualStatus('正在生成邀请码...');
+      n.createManualOffer().then(function (code) {
+        $('manual-output-wrap').hidden = false;
+        $('manual-out').value = code;
+        $('manual-input-wrap').hidden = false;
+        $('manual-input-label').textContent = '粘贴对方发回的回复码';
+        $('manual-apply').hidden = false;
+        setManualStatus('把上面的邀请码发给对方，等对方回传回复码。');
+        $('manual-out').focus();
+        $('manual-out').select();
+      }).catch(function (e) {
+        setManualStatus('生成失败：' + (e && e.message || e));
+      });
+    });
+
+    var guestBtn = $('manual-guest');
+    if (guestBtn) guestBtn.addEventListener('click', function () {
+      manualMode = 'guest';
+      newOnlineNet();
+      $('manual-actions').hidden = true;
+      $('manual-input-wrap').hidden = false;
+      $('manual-input-label').textContent = '粘贴房主发来的邀请码';
+      $('manual-output-wrap').hidden = true;
+      $('manual-gen').hidden = false;
+      $('manual-gen').textContent = '生成回复码';
+      $('manual-apply').hidden = true;
+      $('manual-in').value = '';
+      $('manual-out').value = '';
+      setManualStatus('');
+      $('manual-in').focus();
+    });
+
+    var genBtn = $('manual-gen');
+    if (genBtn) genBtn.addEventListener('click', function () {
+      if (manualMode !== 'guest' || !S.onlineNet) return;
+      var code = ($('manual-in').value || '').trim();
+      if (!code) { setManualStatus('请先粘贴房主的邀请码'); return; }
+      setManualStatus('正在生成回复码...');
+      S.onlineNet.acceptManualOffer(code).then(function (answer) {
+        $('manual-output-wrap').hidden = false;
+        $('manual-out').value = answer;
+        $('manual-gen').hidden = true;
+        setManualStatus('把上面的回复码发给房主，等待房主完成连接。');
+        $('manual-out').focus();
+        $('manual-out').select();
+      }).catch(function (e) {
+        setManualStatus('生成失败：' + (e && e.message || e));
+      });
+    });
+
+    var applyBtn = $('manual-apply');
+    if (applyBtn) applyBtn.addEventListener('click', function () {
+      if (manualMode !== 'host' || !S.onlineNet) return;
+      var code = ($('manual-in').value || '').trim();
+      if (!code) { setManualStatus('请先粘贴对方的回复码'); return; }
+      setManualStatus('正在建立连接...');
+      S.onlineNet.acceptManualAnswer(code).then(function () {
+        setManualStatus('正在建立连接...');
+      }).catch(function (e) {
+        setManualStatus('连接失败：' + (e && e.message || e));
+      });
+    });
+  }
+
   /* ---------------- 初始化 ---------------- */
+  bindOnlineUI();
   buildSummonerSelects();
   buildFilters();
   renderGrid();
