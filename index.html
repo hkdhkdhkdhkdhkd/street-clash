@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=4.0.0">
+<link rel="stylesheet" href="style.css?v=4.0.1">
 </head>
 <body>
 <div id="app">
@@ -40,7 +40,7 @@
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">63 名角色 · 街霸 1v1 / 火影 3v3 · 经典横版实时对战 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V4.0.0 · 更新于 2026-12-23 19:18</div>
+      <div class="version-line">V4.0.1 · 更新于 2026-12-23 20:28</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -231,9 +231,25 @@
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 49 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 50 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V4.0.1</b><span>2026-12-23 20:28</span><em>联机开局卡住修复 · 输入补发 · 本地状态清理</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>联机稳定性</h4><ul>
+              <li>修复联机开局后计时器不动、人物无法操作的问题：远端输入短暂缺失时自动补发与请求补帧，不再一直等待。</li>
+              <li>保留最近一段输入用于重发，偶发丢包或抖动后可以继续推进，不必重新建房。</li>
+              <li>等待对手超过 1.2 秒时，战斗 HUD 会提示「等待对手 · 请保持对方窗口可见」。</li>
+              <li>网络恢复后立即追赶逻辑帧，不再把累积时间清零导致慢半拍。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>本地与提示</h4><ul>
+              <li>本地开局会强制清理残留的联机状态，避免上一次联机影响单机双人。</li>
+              <li>联机大厅补充说明：对战期间双方窗口必须保持可见，最小化或切到后台会暂停同步。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V4.0.0</b><span>2026-12-23 19:18</span><em>联机对战 1v1 · WebRTC 直连 · 固定 60Hz</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>联机对战</h4><ul>
@@ -1029,7 +1045,7 @@
     <button class="online-x" id="online-close" title="关闭">×</button>
     <div class="online-kicker">ONLINE VERSUS</div>
     <h2>联机对战 <span>1v1</span></h2>
-    <p class="online-hint" id="online-hint">同一机房 / 局域网会走 P2P 直连，延迟最低。房间码只用于握手，对战数据不经过服务器。</p>
+    <p class="online-hint" id="online-hint">同一机房 / 局域网会走 P2P 直连，延迟最低。房间码只用于握手，对战数据不经过服务器。对战期间双方窗口必须保持可见，最小化或切到后台会让同步暂停。</p>
 
     <div id="online-home" class="online-home">
       <button id="online-create" class="btn btn-hero">创建房间</button>
@@ -1071,12 +1087,12 @@
   </div>
 </div>
 
-<script src="js/roster.js?v=4.0.0"></script>
-<script src="js/peerjs.min.js?v=4.0.0"></script>
-<script src="js/net.js?v=4.0.0"></script>
-<script src="js/sfx.js?v=4.0.0"></script>
-<script src="js/fight.js?v=4.0.0"></script>
-<script src="js/render.js?v=4.0.0"></script>
-<script src="js/game.js?v=4.0.0"></script>
+<script src="js/roster.js?v=4.0.1"></script>
+<script src="js/peerjs.min.js?v=4.0.1"></script>
+<script src="js/net.js?v=4.0.1"></script>
+<script src="js/sfx.js?v=4.0.1"></script>
+<script src="js/fight.js?v=4.0.1"></script>
+<script src="js/render.js?v=4.0.1"></script>
+<script src="js/game.js?v=4.0.1"></script>
 </body>
 </html>

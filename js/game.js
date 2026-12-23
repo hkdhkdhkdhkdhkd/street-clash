@@ -64,7 +64,9 @@
     netLocalQ: {},
     netRemoteQ: {},
     netReady: false,
-    netStarting: false
+    netStarting: false,
+    netWaitSince: 0,
+    netResendAt: 0
   };
 
   var FILTERS = ['全部', '均衡', '速攻', '重装', '技巧', '远程'];
@@ -228,12 +230,20 @@
     S.netDelay = Math.max(2, Math.min(6, delay || 2));
     S.netReady = true;
     S.netStarting = true;
+    S.netWaitSince = 0;
+    S.netResendAt = 0;
     var map = S.onlineSide === 0 ? P1MAP : P2MAP;
     // 先把前几帧的输入排好并发出，避免开局互相等待
     for (var i = 0; i < S.netDelay; i++) {
       var bits = netInputBits(map);
       S.netLocalQ[i] = bits;
       onlineSend({ t: 'input', f: i, b: bits });
+    }
+  }
+
+  function resendInputs(from, to) {
+    for (var f = from; f <= to; f++) {
+      if (S.netLocalQ[f] !== undefined) onlineSend({ t: 'input', f: f, b: S.netLocalQ[f] });
     }
   }
 
@@ -249,13 +259,29 @@
     }
     var lb = S.netLocalQ[f];
     var rb = S.netRemoteQ[f];
-    if (lb === undefined || rb === undefined) return false;
-    delete S.netLocalQ[f];
-    delete S.netRemoteQ[f];
+    if (lb === undefined || rb === undefined) {
+      if (!S.netWaitSince) S.netWaitSince = performance.now();
+      var now = performance.now();
+      // 对端输入迟迟未到：主动重发最近几帧并请求补帧，避免一直卡在开局
+      if (now - S.netResendAt > 250) {
+        S.netResendAt = now;
+        resendInputs(f, f + S.netDelay);
+        onlineSend({ t: 'sync', f: f });
+      }
+      return false;
+    }
+    S.netWaitSince = 0;
+    S.netResendAt = 0;
     var li = inputFromBits(lb);
     var ri = inputFromBits(rb);
     S.battle.update(FIXED_DT, S.onlineSide === 0 ? [li, ri] : [ri, li]);
     S.netFrame++;
+    // 保留最近一小段输入用于补发，更早的丢掉
+    if ((S.netFrame & 127) === 0) {
+      var cut = S.netFrame - 300;
+      Object.keys(S.netLocalQ).forEach(function (k) { if (+k < cut) delete S.netLocalQ[k]; });
+      Object.keys(S.netRemoteQ).forEach(function (k) { if (+k < cut) delete S.netRemoteQ[k]; });
+    }
     return true;
   }
 
@@ -339,7 +365,11 @@
     }
     if (msg.t === 'start') { applyOnlineStart(msg.cfg); return; }
     if (msg.t === 'input') {
-      if (S.netReady) S.netRemoteQ[msg.f] = msg.b;
+      if (S.online) S.netRemoteQ[msg.f] = msg.b;
+      return;
+    }
+    if (msg.t === 'sync') {
+      resendInputs(msg.f, msg.f + S.netDelay);
       return;
     }
     if (msg.t === 'nextRoundReq') {
@@ -739,6 +769,8 @@
     S.netFrame = 0;
     S.netLocalQ = {};
     S.netRemoteQ = {};
+    S.netWaitSince = 0;
+    S.netResendAt = 0;
     S.acc = 0;
     S.hudIds = ['', ''];
     closeBanPwd();
@@ -954,7 +986,10 @@
     if (ns) {
       if (S.online && S.onlineNet) {
         ns.hidden = false;
-        ns.textContent = 'PING ' + (S.onlineNet.rtt || 0) + 'ms · ' + S.netDelay + 'F';
+        var waitMs = S.netWaitSince ? performance.now() - S.netWaitSince : 0;
+        ns.textContent = waitMs > 1200
+          ? '等待对手 · 请保持对方窗口可见'
+          : 'PING ' + (S.onlineNet.rtt || 0) + 'ms · ' + S.netDelay + 'F';
       } else {
         ns.hidden = true;
       }
@@ -1019,6 +1054,16 @@
   }
 
   function startBattle(skipNet) {
+    // 非联机开局强制回到本地状态，避免上一次联机残留让本地对局等不到远端输入
+    if (!skipNet) {
+      S.online = false;
+      S.onlineSide = 0;
+      S.netReady = false;
+      S.netStarting = false;
+      S.netWaitSince = 0;
+      S.netResendAt = 0;
+      if (S.onlineNet) { S.onlineNet.close(true); S.onlineNet = null; }
+    }
     var opts = { doubleJump: S.doubleJump, summoners: S.summoners.slice(0, 2) };
     if (S.mode === 'ninja') {
       opts.teamMode = true;
@@ -1226,7 +1271,7 @@
             S.acc = 0;
           } else {
             while (S.acc >= FIXED_DT && netSteps < 4) {
-              if (!netStep()) { S.acc = 0; break; }
+              if (!netStep()) { S.acc = Math.min(S.acc, FIXED_DT); break; }
               S.acc -= FIXED_DT;
               netSteps++;
               if (b.phase === 'roundOver' || b.phase === 'matchOver') { S.acc = 0; break; }
