@@ -106,6 +106,12 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 .logo .l2 { color: var(--yellow); -webkit-text-stroke: 2px #0a0a0f; text-shadow: 6px 6px 0 rgba(255, 59, 47, .9); }
 .logo-cn { font-size: clamp(18px, 2.4vw, 28px); font-weight: 900; letter-spacing: 10px; color: #d7d4e2; margin-top: 6px; }
 .tagline { margin: 22px auto 26px; color: var(--muted); font-size: 14px; line-height: 2; }
+.player-bar {
+  display: inline-flex; align-items: center; gap: 10px; margin: -8px 0 20px;
+  padding: 7px 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04);
+}
+.player-label { font-size: 10px; letter-spacing: 3px; color: var(--muted); }
+.player-bar b { font-size: 15px; color: var(--yellow); letter-spacing: 1px; }
 .title-actions { display: flex; gap: 14px; justify-content: center; align-items: center; flex-wrap: wrap; }
 .title-meta { margin-top: 26px; font-size: 12px; letter-spacing: 2px; color: #6c6979; }
 .title-foot { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: 3px; color: #4c4a57; }
@@ -315,6 +321,7 @@ button { font-family: inherit; color: inherit; background: none; border: 0; curs
 .ptag.p1 { background: var(--p1); }
 .ptag.p2 { background: var(--p2); }
 .hud-name { font-size: 18px; font-weight: 900; letter-spacing: 2px; }
+.hud-player { font-size: 10px; color: var(--green); letter-spacing: 1px; white-space: nowrap; }
 .hud-style { font-size: 9px; color: var(--muted); letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .bar.hp { position: relative; height: 22px; background: #1b1420; border: 1px solid rgba(255,255,255,.14); overflow: hidden; }
@@ -637,6 +644,25 @@ kbd.wide { min-width: 44px; }
 .online-card h2 { font-family: var(--font-display); font-size: 30px; letter-spacing: 2px; margin-bottom: 8px; }
 .online-card h2 span { font-family: var(--font-ui); font-size: 13px; color: var(--green); letter-spacing: 2px; margin-left: 6px; }
 .online-hint { font-size: 12px; line-height: 1.7; color: var(--muted); margin-bottom: 18px; }
+.online-me {
+  display: flex; align-items: center; gap: 8px; margin: -8px 0 14px;
+  font-size: 12px; color: var(--muted);
+}
+.online-me b { color: var(--green); font-size: 14px; letter-spacing: 1px; }
+.online-modes { display: flex; gap: 10px; }
+.online-mode {
+  flex: 1; padding: 11px 8px; font-size: 13px; font-weight: 800; letter-spacing: 1px;
+  color: var(--muted); border: 1px solid var(--line); background: rgba(255, 255, 255, .04);
+}
+.online-mode:hover { color: var(--ink); border-color: rgba(255, 255, 255, .35); }
+.online-mode.active {
+  color: #06231a; background: var(--green); border-color: var(--green);
+  box-shadow: 0 8px 24px rgba(61, 220, 151, .25);
+}
+.online-mode-tip { font-size: 11px; color: var(--muted); text-align: center; margin-top: -4px; }
+.online-peer { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.online-peer b { color: var(--ink); }
+.online-wait #online-copy { margin-bottom: 8px; }
 .online-home { display: flex; flex-direction: column; gap: 12px; }
 .online-home .btn { width: 100%; }
 .online-join-row { display: flex; gap: 10px; }
@@ -668,6 +694,34 @@ kbd.wide { min-width: 44px; }
 .online-textarea:focus { border-color: rgba(61, 220, 151, .65); }
 .online-manual .btn { margin-bottom: 8px; }
 .online-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11px; color: rgba(151, 148, 165, .75); line-height: 1.6; }
+
+/* ============ 临时昵称 ============ */
+.name-modal {
+  position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(3, 5, 8, .86); backdrop-filter: blur(8px);
+}
+.name-modal[hidden] { display: none; }
+.name-card {
+  width: min(430px, 92vw); padding: 28px 28px 22px;
+  border: 1px solid rgba(255, 225, 77, .3);
+  background: linear-gradient(160deg, rgba(30, 27, 18, .98), rgba(8, 9, 14, .99));
+  box-shadow: 0 26px 80px rgba(0, 0, 0, .7);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+}
+.name-kicker { font-size: 10px; letter-spacing: 4px; color: var(--yellow); margin-bottom: 6px; }
+.name-card h3 { font-size: 22px; letter-spacing: 2px; margin-bottom: 10px; }
+.name-card p { font-size: 12px; line-height: 1.7; color: var(--muted); margin-bottom: 16px; }
+.name-input {
+  width: 100%; padding: 12px 14px; color: var(--ink); font-size: 16px; letter-spacing: 1px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .05); outline: none;
+}
+.name-input:focus { border-color: rgba(255, 225, 77, .65); }
+.name-msg { min-height: 18px; font-size: 11px; color: var(--muted); margin: 8px 0 6px; }
+.name-actions { display: flex; gap: 8px; justify-content: flex-end; }
+@media (max-width: 720px) {
+  .name-actions { flex-wrap: wrap; }
+  .name-actions .btn { flex: 1; }
+}
 .net-status {
   margin-top: 4px; font-size: 10px; letter-spacing: 2px; color: var(--green);
   font-family: ui-monospace, Menlo, monospace;

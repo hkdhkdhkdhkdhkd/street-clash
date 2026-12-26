@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STREET CLASH LIVE · 实时双人格斗</title>
-<link rel="stylesheet" href="style.css?v=4.0.1">
+<link rel="stylesheet" href="style.css?v=4.1.0">
 </head>
 <body>
 <div id="app">
@@ -33,14 +33,19 @@
       <h1 class="logo"><span class="l1">STREET</span><span class="l2">CLASH</span></h1>
       <div class="logo-cn">街 霸 · 实 时 对 决</div>
       <p class="tagline">同一台电脑，两名玩家实时对战。<br>移动、跳跃、拳脚、专属技能与超必杀，全部即时操作。</p>
+      <div class="player-bar">
+        <span class="player-label">本机玩家</span>
+        <b id="player-name">游客</b>
+        <button id="btn-player-name" class="btn btn-ghost btn-sm">设置昵称</button>
+      </div>
       <div class="title-actions">
         <button id="btn-start" class="btn btn-hero">街霸模式 1v1</button>
-        <button id="btn-online" class="btn btn-hero btn-online">联机对战 1v1</button>
+        <button id="btn-online" class="btn btn-hero btn-online">联机对战 1v1 / 3v3</button>
         <button id="btn-start-ninja" class="btn btn-hero">火影模式 3v3</button>
         <button id="btn-rules" class="btn btn-ghost">操作说明</button>
       </div>
       <div class="title-meta">63 名角色 · 街霸 1v1 / 火影 3v3 · 经典横版实时对战 · 战斗中实时显示全部技能键位</div>
-      <div class="version-line">V4.0.1 · 更新于 2026-12-23 20:28</div>
+      <div class="version-line">V4.1.0 · 更新于 2026-12-26 18:39</div>
     </div>
     <div class="title-foot">FAN-MADE TRIBUTE · 键盘同时操作 · 建议全屏</div>
   </section>
@@ -108,6 +113,7 @@
           <span class="ptag p1">P1</span>
           <span class="hud-name" id="name-0">隆</span>
           <span class="hud-style" id="style-0">波动流空手道</span>
+          <span class="hud-player" id="player-0" hidden></span>
         </div>
         <div class="bar hp">
           <div class="hp-trail" id="hp-trail-0"></div>
@@ -133,6 +139,7 @@
         <div class="hud-row">
           <span class="hud-style" id="style-1">升龙流空手道</span>
           <span class="hud-name" id="name-1">肯</span>
+          <span class="hud-player" id="player-1" hidden></span>
           <span class="ptag p2">P2</span>
         </div>
         <div class="bar hp">
@@ -227,13 +234,35 @@
         <div class="rule"><b>状态</b>灼烧 / 流血持续掉血；眩晕会硬直（眩晕时间已整体缩短）；护盾吸收伤害；霸体减伤；反击姿态反伤。</div>
         <div class="rule"><b>防一套秒</b>同一连段中即将被击杀时，保留 18% 体力并获得 1.4 秒霸体（免硬直与眩晕、减伤 45%），触发后 12 秒内不会再次触发；霸体期间不会被继续连段击杀。</div>
         <div class="rule"><b>召唤师技能</b>选人页为 P1 / P2 各选择 1 个；对局中 P1 按 V、P2 按 , 释放，独立冷却，不消耗驱动与能量。</div>
-        <div class="rule"><b>联机 1v1</b>标题页「联机对战 1v1」，房主创建 6 位房间码，客机输入加入。房间码只用于握手，对战输入走 WebRTC 直连，不经过游戏服务器；同机房/局域网延迟最低。连不上时可使用手动连接，复制连接码互发即可。联机暂不支持禁用角色与 3v3。</div>
+        <div class="rule"><b>联机 1v1 / 3v3</b>标题页「联机对战 1v1 / 3v3」，房主创建 6 位房间码并选择模式，客机输入加入或直接打开邀请链接。房间码只用于握手，对战输入走 WebRTC 直连，不经过游戏服务器；同机房/局域网延迟最低。联机与单机功能一致：3v3、禁用角色、召唤师技能、二段跳全部可用；昵称只是临时名字，仅保存在本机。</div>
       </div>
       <div class="version-log">
         <div class="ver-head">版本记录 <span>CHANGELOG</span></div>
-        <div class="ver-tip">共 50 个版本 · 点击任意版本展开该版本的完整改动详情</div>
+        <div class="ver-tip">共 51 个版本 · 点击任意版本展开该版本的完整改动详情</div>
 
         <details class="ver-item" open>
+          <summary><b>V4.1.0</b><span>2026-12-26 18:39</span><em>临时昵称 · 邀请链接 · 联机补齐 3v3 与禁用</em></summary>
+          <div class="ver-body">
+            <div class="ver-sec"><h4>临时昵称（假账号）</h4><ul>
+              <li>标题页新增「本机玩家」昵称，首次联机时可起名，也可以直接用游客名，不需要密码或注册。</li>
+              <li>昵称只保存在这台电脑的浏览器本地，学校电脑还原或清缓存后重新起名即可。</li>
+              <li>标题页、联机大厅、选人页、战斗 HUD 与结算都会显示双方昵称，方便同学认出是谁。</li>
+              <li>大厅内可随时修改昵称，修改后下一局自动同步给对手。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>邀请与联机</h4><ul>
+              <li>房主创建房间后可一键复制邀请链接，链接自带房间码与房主昵称；同学打开链接会自动预填房间码。</li>
+              <li>联机新增 3v3 火影模式，模式由房主选择，客机自动跟随；双方各自选满 3 名英雄后开局。</li>
+              <li>联机补齐禁用角色：双方共享禁用列表并实时同步，锁定后不可再改；豪轲栋仍在本机验证密码。</li>
+              <li>联机同步二段跳设置、召唤师技能、昵称与模式，单机双人模式保持原样。</li>
+            </ul></div>
+            <div class="ver-sec"><h4>界面</h4><ul>
+              <li>联机大厅新增模式切换、昵称修改、对手信息与邀请链接按钮。</li>
+              <li>战斗 HUD 在角色名旁显示「你 / 对手 · 昵称」，回合与结算提示同步显示昵称。</li>
+            </ul></div>
+          </div>
+        </details>
+
+        <details class="ver-item">
           <summary><b>V4.0.1</b><span>2026-12-23 20:28</span><em>联机开局卡住修复 · 输入补发 · 本地状态清理</em></summary>
           <div class="ver-body">
             <div class="ver-sec"><h4>联机稳定性</h4><ul>
@@ -1044,10 +1073,16 @@
   <div class="online-card">
     <button class="online-x" id="online-close" title="关闭">×</button>
     <div class="online-kicker">ONLINE VERSUS</div>
-    <h2>联机对战 <span>1v1</span></h2>
+    <h2>联机对战 <span id="online-mode-label">1v1</span></h2>
+    <div class="online-me">我的昵称 <b id="online-me">游客</b> <button id="online-rename" class="online-link">修改</button></div>
     <p class="online-hint" id="online-hint">同一机房 / 局域网会走 P2P 直连，延迟最低。房间码只用于握手，对战数据不经过服务器。对战期间双方窗口必须保持可见，最小化或切到后台会让同步暂停。</p>
 
     <div id="online-home" class="online-home">
+      <div class="online-modes" id="online-modes">
+        <button class="online-mode active" data-mode="street">1v1 · 街霸</button>
+        <button class="online-mode" data-mode="ninja">3v3 · 火影</button>
+      </div>
+      <div class="online-mode-tip">模式由房主决定，客机自动跟随</div>
       <button id="online-create" class="btn btn-hero">创建房间</button>
       <div class="online-join-row">
         <input id="online-code" class="online-input" maxlength="6" autocomplete="off" placeholder="输入 6 位房间码">
@@ -1059,7 +1094,9 @@
     <div id="online-wait" class="online-wait" hidden>
       <div class="online-room-label">房间码</div>
       <div class="online-room-code" id="online-room-code">------</div>
+      <div class="online-peer" id="online-peer" hidden>对手：<b id="online-peer-name"></b> · <span id="online-peer-mode"></span></div>
       <div class="online-status" id="online-status">正在创建...</div>
+      <button id="online-copy" class="btn btn-ghost btn-sm" hidden>复制邀请链接</button>
       <button id="online-cancel" class="btn btn-ghost">取消</button>
     </div>
 
@@ -1083,16 +1120,32 @@
       <button id="manual-back" class="btn btn-ghost btn-sm">返回房间码模式</button>
     </div>
 
-    <div class="online-foot">建议双方使用同一版本 · 联机模式暂不支持禁用角色与 3v3</div>
+    <div class="online-foot">建议双方使用同一版本 · 联机已与单机功能一致：1v1 / 3v3、禁用角色、召唤师技能、二段跳全部可用 · 昵称只保存在本机</div>
   </div>
 </div>
 
-<script src="js/roster.js?v=4.0.1"></script>
-<script src="js/peerjs.min.js?v=4.0.1"></script>
-<script src="js/net.js?v=4.0.1"></script>
-<script src="js/sfx.js?v=4.0.1"></script>
-<script src="js/fight.js?v=4.0.1"></script>
-<script src="js/render.js?v=4.0.1"></script>
-<script src="js/game.js?v=4.0.1"></script>
+<!-- ============ 临时昵称 ============ -->
+<div class="name-modal" id="name-modal" hidden>
+  <div class="name-card">
+    <div class="name-kicker">PLAYER NAME</div>
+    <h3>设置临时昵称</h3>
+    <p>只是给同学看的临时名字，不需要密码，只保存在这台电脑。学校电脑还原后重新起名即可。</p>
+    <input id="name-input" class="name-input" maxlength="12" autocomplete="off" placeholder="例如：三班 阿东">
+    <div class="name-msg" id="name-msg"></div>
+    <div class="name-actions">
+      <button id="name-guest" class="btn btn-ghost btn-sm">用游客名</button>
+      <button id="name-cancel" class="btn btn-ghost btn-sm">取消</button>
+      <button id="name-save" class="btn btn-hero btn-sm">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/roster.js?v=4.1.0"></script>
+<script src="js/peerjs.min.js?v=4.1.0"></script>
+<script src="js/net.js?v=4.1.0"></script>
+<script src="js/sfx.js?v=4.1.0"></script>
+<script src="js/fight.js?v=4.1.0"></script>
+<script src="js/render.js?v=4.1.0"></script>
+<script src="js/game.js?v=4.1.0"></script>
 </body>
 </html>

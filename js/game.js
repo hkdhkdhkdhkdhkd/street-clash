@@ -66,10 +66,85 @@
     netReady: false,
     netStarting: false,
     netWaitSince: 0,
-    netResendAt: 0
+    netResendAt: 0,
+    profile: { name: '' },
+    peerName: '',
+    names: ['', ''],
+    onlineTeamMode: false,
+    roomCode: '',
+    invite: null,
+    afterName: null
   };
 
   var FILTERS = ['全部', '均衡', '速攻', '重装', '技巧', '远程'];
+
+  /* ---------------- 临时昵称（只存本机，无需密码） ---------------- */
+  var PROFILE_KEY = 'streetclash.profile.v1';
+
+  function loadProfile() {
+    try {
+      var raw = localStorage.getItem(PROFILE_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o.name === 'string' && o.name.trim()) return { name: o.name.trim().slice(0, 12) };
+      }
+    } catch (e) { /* 隐私模式或禁用存储时忽略 */ }
+    return { name: '' };
+  }
+
+  function saveProfile() {
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(S.profile)); } catch (e) { /* ignore */ }
+  }
+
+  function playerName() {
+    return (S.profile && S.profile.name) || '游客';
+  }
+
+  function guestName() {
+    return '游客' + Math.floor(100 + Math.random() * 900);
+  }
+
+  function setPlayerName(name) {
+    S.profile = { name: String(name || '').trim().slice(0, 12) };
+    saveProfile();
+    renderPlayerName();
+  }
+
+  function renderPlayerName() {
+    var titleEl = $('player-name');
+    if (titleEl) titleEl.textContent = playerName();
+    var onlineEl = $('online-me');
+    if (onlineEl) onlineEl.textContent = playerName();
+  }
+
+  var nameModal = $('name-modal');
+
+  function openNameModal(after) {
+    S.afterName = after || null;
+    if (!nameModal) { if (after) after(); return; }
+    var input = $('name-input');
+    if (input) input.value = S.profile.name || '';
+    var msg = $('name-msg');
+    if (msg) msg.textContent = '只保存在这台电脑，换电脑或清缓存后重新起名即可。';
+    nameModal.hidden = false;
+    setTimeout(function () { if (input) { input.focus(); input.select(); } }, 30);
+  }
+
+  function closeNameModal() {
+    if (nameModal) nameModal.hidden = true;
+    S.afterName = null;
+  }
+
+  function confirmName(useGuest) {
+    var value = useGuest ? '' : (($('name-input') && $('name-input').value) || '');
+    setPlayerName(value.trim() ? value : guestName());
+    var next = S.afterName;
+    if (nameModal) nameModal.hidden = true;
+    S.afterName = null;
+    if (next) next();
+  }
+
+  S.profile = loadProfile();
 
   /* ---------------- 密码锁 ---------------- */
   var LOCK_PWD = '122334';
@@ -285,12 +360,27 @@
     return true;
   }
 
+  function resolveIds(ids) {
+    return (ids || []).map(function (id) {
+      return ROSTER.find(function (x) { return x.id === id; });
+    }).filter(Boolean);
+  }
+
+  function teamIds(side) {
+    return S.teamPicks[side].map(function (f) { return f.id; });
+  }
+
   function applyOnlinePick(msg) {
     if (!S.online) return;
-    var f = ROSTER.find(function (x) { return x.id === msg.id; });
-    if (!f) return;
     var other = 1 - S.onlineSide;
-    S.picks[other] = f;
+    if (Array.isArray(msg.team) && msg.team.length) {
+      S.teamPicks[other] = resolveIds(msg.team);
+      S.picks[other] = S.mode === 'ninja' ? null : S.teamPicks[other][0] || null;
+    } else if (msg.id) {
+      var f = ROSTER.find(function (x) { return x.id === msg.id; });
+      if (!f) return;
+      S.picks[other] = f;
+    }
     if (msg.sum) {
       S.summoners[other] = msg.sum;
       var sel = $('summoner-' + other);
@@ -300,15 +390,30 @@
     renderPicked();
   }
 
+  function onlineSelectionReady() {
+    if (S.mode === 'ninja') {
+      return S.locked[0] && S.locked[1] &&
+        S.teamPicks[0].length >= 3 && S.teamPicks[1].length >= 3;
+    }
+    return S.locked[0] && S.locked[1] && !!S.picks[0] && !!S.picks[1];
+  }
+
   function maybeStartOnline() {
     if (!S.online || S.onlineSide !== 0 || S.netStarting) return;
-    if (!S.locked[0] || !S.locked[1] || !S.picks[0] || !S.picks[1]) return;
+    if (!onlineSelectionReady()) return;
     S.netStarting = true;
+    var team0 = S.mode === 'ninja' ? teamIds(0) : [S.picks[0].id];
+    var team1 = S.mode === 'ninja' ? teamIds(1) : [S.picks[1].id];
+    S.names = [playerName(), S.peerName || '对手'];
     var cfg = {
-      p1: S.picks[0].id,
-      p2: S.picks[1].id,
+      mode: S.mode,
+      p1: team0[0],
+      p2: team1[0],
+      team: [team0, team1],
       sum: [S.summoners[0], S.summoners[1]],
       dj: S.doubleJump,
+      bans: S.bans.slice(),
+      names: S.names.slice(),
       delay: S.onlineNet ? S.onlineNet.inputDelay() : 2
     };
     startBattle(true);
@@ -318,12 +423,22 @@
 
   function applyOnlineStart(cfg) {
     if (!cfg) return;
-    var a = ROSTER.find(function (x) { return x.id === cfg.p1; });
-    var b = ROSTER.find(function (x) { return x.id === cfg.p2; });
-    if (!a || !b) return;
-    S.picks = [a, b];
+    var ids0 = cfg.team && cfg.team[0] && cfg.team[0].length ? cfg.team[0] : [cfg.p1];
+    var ids1 = cfg.team && cfg.team[1] && cfg.team[1].length ? cfg.team[1] : [cfg.p2];
+    var a = resolveIds(ids0);
+    var b = resolveIds(ids1);
+    if (!a.length || !b.length) return;
+    S.onlineTeamMode = cfg.mode === 'ninja';
+    S.mode = S.onlineTeamMode ? 'ninja' : 'street';
+    S.bans = (cfg.bans || []).slice();
+    S.picks = [a[0], b[0]];
+    if (S.mode === 'ninja') S.teamPicks = [a, b];
+    else S.teamPicks = [[], []];
     S.summoners = [cfg.sum[0] || 'flash', cfg.sum[1] || 'heal'];
     S.doubleJump = !!cfg.dj;
+    S.names = (cfg.names && cfg.names.length === 2)
+      ? cfg.names.slice(0, 2)
+      : [S.peerName || '对手', playerName()];
     renderDoubleJump();
     S.netStarting = true;
     startBattle(true);
@@ -344,8 +459,60 @@
     showMsg('ROUND ' + b.round);
   }
 
+  function handleHello(msg) {
+    S.peerName = String(msg.name || '对手').slice(0, 12);
+    if (S.onlineSide === 1 && msg.host) {
+      var want = msg.mode === 'ninja';
+      if (want !== S.onlineTeamMode) {
+        S.onlineTeamMode = want;
+        S.mode = want ? 'ninja' : 'street';
+        if (S.screen === 'select') {
+          resetSelect();
+          syncSummonerLocks();
+          renderDoubleJump();
+        }
+      }
+    }
+    updatePeerLabel();
+  }
+
+  function updatePeerLabel() {
+    var box = $('online-peer');
+    if (!box || !S.peerName) return;
+    box.hidden = false;
+    var nm = $('online-peer-name');
+    var md = $('online-peer-mode');
+    if (nm) nm.textContent = S.peerName;
+    if (md) md.textContent = S.onlineTeamMode ? '3v3 火影' : '1v1 街霸';
+  }
+
+  function sendBans() {
+    if (S.online) onlineSend({ t: 'bans', list: S.bans.slice() });
+  }
+
+  function clearBannedSelections() {
+    for (var p = 0; p < 2; p++) {
+      if (S.picks[p] && isBanned(S.picks[p])) S.picks[p] = null;
+      S.teamPicks[p] = S.teamPicks[p].filter(function (f) { return !isBanned(f); });
+    }
+  }
+
+  function applyBanList(list) {
+    S.bans = (list || []).slice();
+    clearBannedSelections();
+    renderGrid();
+    renderDetail(S.picks[S.online ? S.onlineSide : S.picker]);
+    renderPicked();
+  }
+
   function handleNetMessage(msg) {
     if (!msg || !msg.t) return;
+    if (msg.t === 'hello') { handleHello(msg); return; }
+    if (msg.t === 'bans') {
+      // 任意一方锁定后不再接受新的禁用，避免把已锁定的队伍改乱
+      if (!S.locked[0] && !S.locked[1] && !S.netStarting) applyBanList(msg.list);
+      return;
+    }
     if (msg.t === 'pick') { applyOnlinePick(msg); return; }
     if (msg.t === 'sum') {
       var other = 1 - S.onlineSide;
@@ -358,6 +525,7 @@
     if (msg.t === 'lock') {
       applyOnlinePick(msg);
       S.locked[1 - S.onlineSide] = true;
+      S.banMode = false;
       renderGrid();
       renderPicked();
       maybeStartOnline();
@@ -428,6 +596,7 @@
       s.classList.toggle('active', s.id === 'screen-' + name);
     });
     if (name === 'battle') requestAnimationFrame(fitCanvas);
+    if (name === 'title' && S.invite) setTimeout(showInvite, 80);
   }
 
   function fitCanvas() {
@@ -485,7 +654,14 @@
     if (S.mode === 'ninja') {
       var html = '';
       for (var p = 0; p < 2; p++) {
-        html += '<span class="pick ' + (p ? 'p2' : 'p1') + '"><b>P' + (p + 1) + '</b> ';
+        var tag;
+        if (S.online) {
+          var pn = S.names[p] || (p === S.onlineSide ? playerName() : (S.peerName || '对手'));
+          tag = (p === S.onlineSide ? '你' : '对手') + (pn ? ' · ' + pn : '');
+        } else {
+          tag = 'P' + (p + 1);
+        }
+        html += '<span class="pick ' + (p ? 'p2' : 'p1') + '"><b>' + tag + '</b> ';
         for (var k = 0; k < 3; k++) {
           var tf = S.teamPicks[p][k];
           html += tf
@@ -497,26 +673,38 @@
       els.picked.innerHTML = html;
       var cur = S.picker;
       var slotNo = Math.min(3, S.teamPicks[cur].length + 1);
-      els.pickerChip.textContent = '火影 3v3 · P' + (cur + 1) + ' 第 ' + slotNo + ' / 3 位';
+      var done = S.locked[cur] || S.teamPicks[cur].length >= 3;
+      if (S.online) {
+        els.pickerChip.textContent = done
+          ? '联机 3v3 · 你已锁定，等待对手'
+          : '联机 3v3 · 你是 P' + (cur + 1) + ' · 第 ' + slotNo + ' / 3 位';
+      } else {
+        els.pickerChip.textContent = '火影 3v3 · P' + (cur + 1) + ' 第 ' + slotNo + ' / 3 位';
+      }
       els.pickerChip.classList.toggle('p2', cur === 1);
-      els.lock.textContent = 'P' + (cur + 1) + ' 锁定第 ' + slotNo + ' 位';
-      els.lock.disabled = !S.picks[cur];
+      els.lock.textContent = done
+        ? (S.online ? '等待对手' : 'P' + (cur + 1) + ' 已选满')
+        : 'P' + (cur + 1) + ' 锁定第 ' + slotNo + ' 位';
+      els.lock.disabled = !S.picks[cur] || (S.online && (S.locked[cur] || S.netStarting));
       renderBanRow();
       return;
     }
     var a = S.picks[0], b = S.picks[1];
     var txt = '';
-    if (a) txt += '<span class="pick p1"><b>' + a.name + '</b> ' + a.style + (S.online && S.onlineSide === 0 ? ' · 你' : '') + '</span>';
+    var label0 = S.online ? ' · ' + (S.onlineSide === 0 ? '你' : '对手') + (S.names[0] ? ' · ' + S.names[0] : '') : '';
+    var label1 = S.online ? ' · ' + (S.onlineSide === 1 ? '你' : '对手') + (S.names[1] ? ' · ' + S.names[1] : '') : '';
+    if (a) txt += '<span class="pick p1"><b>' + a.name + '</b> ' + a.style + label0 + '</span>';
     else txt += '<span class="pick p1 muted">' + (S.online && S.onlineSide === 0 ? '你 · 待选择' : 'P1 待选择') + '</span>';
-    if (b) txt += '<span class="pick p2"><b>' + b.name + '</b> ' + b.style + (S.online && S.onlineSide === 1 ? ' · 你' : '') + '</span>';
+    if (b) txt += '<span class="pick p2"><b>' + b.name + '</b> ' + b.style + label1 + '</span>';
     else txt += '<span class="pick p2 muted">' + (S.online && S.onlineSide === 1 ? '你 · 待选择' : 'P2 待选择') + '</span>';
     els.picked.innerHTML = txt;
 
     if (S.online) {
       var me = S.onlineSide;
+      var peer = S.peerName ? ' · 对手 ' + S.peerName : '';
       els.pickerChip.textContent = S.locked[me]
-        ? '联机 · P' + (me + 1) + ' 已锁定，等待对手'
-        : '联机 · 你是 P' + (me + 1);
+        ? '联机 · P' + (me + 1) + ' 已锁定，等待对手' + peer
+        : '联机 · 你是 P' + (me + 1) + peer;
       els.pickerChip.classList.toggle('p2', me === 1);
       els.lock.textContent = S.locked[me] ? '等待对手' : '锁定角色';
       els.lock.disabled = S.locked[me] || !S.picks[me];
@@ -591,12 +779,17 @@
     var s = $('ban-status');
     if (!s) return;
     var btn = $('btn-ban-mode');
+    var n = S.bans.length;
     if (S.online) {
-      s.innerHTML = '联机模式不可禁用角色';
-      if (btn) { btn.textContent = '联机不可禁用'; btn.disabled = true; }
+      var frozen = S.locked[0] || S.locked[1] || S.netStarting;
+      s.innerHTML = '联机共享禁用 · 已禁用 <span class="' + (n ? 'on' : '') + '">' + n + '</span> 名' +
+        (S.banMode ? ' · 点击角色切换禁用' : (frozen ? ' · 已锁定，不可再改' : ' · 双方同步生效'));
+      if (!btn) return;
+      btn.classList.toggle('active', S.banMode);
+      btn.textContent = S.banMode ? '退出禁用' : '进入禁用';
+      btn.disabled = frozen;
       return;
     }
-    var n = S.bans.length;
     s.innerHTML = '已禁用 <span class="' + (n ? 'on' : '') + '">' + n + '</span> 名 · 数量不限' +
       (S.banMode ? ' · 点击角色切换禁用' : '');
     if (!btn) return;
@@ -605,28 +798,31 @@
     btn.disabled = !S.banMode && S.locked[S.picker];
   }
   function toggleBanMode() {
-    if (S.online) { flashNotice('联机模式不可禁用角色'); return; }
-    if (S.locked[S.picker]) { flashNotice('已锁定，无法禁用'); return; }
+    if (S.online ? (S.locked[0] || S.locked[1] || S.netStarting) : S.locked[S.picker]) {
+      flashNotice(S.online ? '已锁定，无法再改禁用' : '已锁定，无法禁用');
+      return;
+    }
     S.banMode = !S.banMode;
     renderBanRow();
   }
   function applyBan(f) {
     if (isBanned(f)) return;
     S.bans.push(f.id);
-    if (S.picks[0] === f) S.picks[0] = null;
-    if (S.picks[1] === f) S.picks[1] = null;
-    for (var p = 0; p < 2; p++) {
-      var ti = S.teamPicks[p].indexOf(f);
-      if (ti >= 0) S.teamPicks[p].splice(ti, 1);
-    }
-    renderDetail(S.picks[S.picker]);
+    clearBannedSelections();
+    sendBans();
+    renderDetail(S.picks[S.online ? S.onlineSide : S.picker]);
     renderGrid();
     renderPicked();
   }
   function toggleBan(f) {
+    if (S.online && (S.locked[0] || S.locked[1] || S.netStarting)) {
+      flashNotice('已锁定，无法再改禁用');
+      return;
+    }
     var i = S.bans.indexOf(f.id);
     if (i >= 0) {
       S.bans.splice(i, 1);
+      sendBans();
       renderGrid();
       renderPicked();
       return;
@@ -685,7 +881,7 @@
       if (S.picks[1 - S.picker] === f) { flashNotice('该角色正被对手选中'); return; }
     }
     S.picks[S.picker] = f;
-    if (S.online) {
+    if (S.online && S.mode === 'street') {
       onlineSend({ t: 'pick', id: f.id, sum: S.summoners[S.onlineSide] });
     }
     renderGrid();
@@ -702,9 +898,22 @@
         setTimeout(function () { els.pickerChip.classList.remove('shake'); }, 400);
         return;
       }
-      S.locked[me] = true;
       S.banMode = false;
-      onlineSend({ t: 'lock', id: S.picks[me].id, sum: S.summoners[me] });
+      if (S.mode === 'ninja') {
+        S.teamPicks[me].push(S.picks[me]);
+        S.picks[me] = null;
+        if (S.teamPicks[me].length >= 3) S.locked[me] = true;
+        onlineSend({ t: 'lock', team: teamIds(me), sum: S.summoners[me], mode: 'ninja' });
+        renderGrid();
+        renderDetail(null);
+        renderPicked();
+        els.pickerChip.classList.add('flash');
+        setTimeout(function () { els.pickerChip.classList.remove('flash'); }, 500);
+        maybeStartOnline();
+        return;
+      }
+      S.locked[me] = true;
+      onlineSend({ t: 'lock', id: S.picks[me].id, sum: S.summoners[me], mode: 'street' });
       renderGrid();
       renderPicked();
       maybeStartOnline();
@@ -957,6 +1166,13 @@
       S.hudIds[i] = f.def.id;
       $('name-' + i).textContent = f.def.name;
       $('style-' + i).textContent = f.def.style;
+      var pn = $('player-' + i);
+      if (pn) {
+        pn.hidden = !S.online;
+        pn.textContent = S.online
+          ? (i === S.onlineSide ? '你 · ' : '对手 · ') + (S.names[i] || (i === 0 ? 'P1' : 'P2'))
+          : '';
+      }
       $('hp-fill-' + i).style.width = '100%';
       $('hp-trail-' + i).style.width = '100%';
       $('hp-text-' + i).textContent = Math.ceil(f.hp);
@@ -1127,7 +1343,9 @@
     if (r.winner == null) title = 'DRAW';
     var sub = r.winner == null
       ? '本回合平局，比分不变<br><span class="ov-score">' + b.score[0] + ' : ' + b.score[1] + '</span>'
-      : '<b>' + b.f[r.winner].def.name + '</b> 拿下第 ' + b.round + ' 回合<br><span class="ov-score">' + b.score[0] + ' : ' + b.score[1] + '</span>';
+      : '<b>' + b.f[r.winner].def.name + '</b>' +
+        (S.online && S.names[r.winner] ? ' · ' + S.names[r.winner] : '') +
+        ' 拿下第 ' + b.round + ' 回合<br><span class="ov-score">' + b.score[0] + ' : ' + b.score[1] + '</span>';
     openOverlay('ROUND ' + b.round, title, sub, [{
       label: '下一回合 →',
       primary: true,
@@ -1162,7 +1380,10 @@
       sub = '双方同时全队倒下<br><span class="ov-score">不分胜负</span>';
     } else if (b.teams) {
       var members = b.teams[w].map(function (d) { return d.name; }).join(' / ');
-      sub = '<b>P' + (w + 1) + ' 队伍获胜</b><br><span class="ov-score">' + members + '</span>';
+      sub = '<b>P' + (w + 1) + (S.online && S.names[w] ? ' · ' + S.names[w] : '') + ' 队伍获胜</b><br><span class="ov-score">' + members + '</span>';
+    } else if (S.online) {
+      sub = '<b>' + (w === S.onlineSide ? '你' : '对手') + ' · ' + (S.names[w] || '') + '</b><br>' +
+        '<span class="ov-score">' + b.f[w].def.name + ' · 最终比分 ' + b.score[0] + ' : ' + b.score[1] + '</span>';
     } else {
       sub = '<b>P' + (w + 1) + ' · ' + b.f[w].def.name + '</b><br><span class="ov-score">最终比分 ' + b.score[0] + ' : ' + b.score[1] + '</span>';
     }
@@ -1336,15 +1557,39 @@
       if (el) el.hidden = k !== name;
     });
   }
-  function openOnlineModal() {
-    if (!onlineModal) return;
+  function showCopyInvite(on) {
+    var el = $('online-copy');
+    if (el) el.hidden = !on;
+  }
+  function showPeerLabel(on) {
+    var el = $('online-peer');
+    if (el) el.hidden = !on;
+  }
+  function openOnlineModal(after) {
+    if (!S.profile.name) {
+      openNameModal(function () { openOnlineModal(after); });
+      return;
+    }
+    if (!onlineModal) { if (after) after(); return; }
     onlineModal.hidden = false;
     showOnlinePanel('home');
     setOnlineStatus('');
     setManualStatus('');
+    renderPlayerName();
+    renderOnlineModes();
+    if (after) after();
   }
   function closeOnlineModal() {
     if (onlineModal) onlineModal.hidden = true;
+  }
+  function renderOnlineModes() {
+    var list = document.querySelectorAll('#online-modes .online-mode');
+    for (var i = 0; i < list.length; i++) {
+      var on = (list[i].dataset.mode === 'ninja') === S.onlineTeamMode;
+      list[i].classList.toggle('active', on);
+    }
+    var label = $('online-mode-label');
+    if (label) label.textContent = S.onlineTeamMode ? '3v3' : '1v1';
   }
   function syncSummonerLocks() {
     for (var i = 0; i < 2; i++) {
@@ -1371,9 +1616,10 @@
   function startOnlineSelect() {
     S.online = true;
     S.onlineSide = S.onlineNet ? S.onlineNet.side : 0;
-    S.mode = 'street';
+    S.mode = S.onlineTeamMode ? 'ninja' : 'street';
     S.summoners = ['flash', 'heal'];
     S.bans = [];
+    S.names = ['', ''];
     for (var i = 0; i < 2; i++) {
       var sel = $('summoner-' + i);
       if (sel) { sel.value = S.summoners[i]; sel.title = summonerDef(S.summoners[i]).d; }
@@ -1381,6 +1627,10 @@
     resetSelect();
     syncSummonerLocks();
     renderDoubleJump();
+    renderPlayerName();
+    renderOnlineModes();
+    updatePeerLabel();
+    onlineSend({ t: 'hello', name: playerName(), mode: S.onlineTeamMode ? 'ninja' : 'street', host: S.onlineSide === 0 });
     closeOnlineModal();
     show('select');
   }
@@ -1388,6 +1638,8 @@
     if (S.onlineNet) { S.onlineNet.close(true); S.onlineNet = null; }
     S.online = false;
     S.onlineSide = 0;
+    S.peerName = '';
+    S.names = ['', ''];
     S.netReady = false;
     S.netStarting = false;
     S.paused = false;
@@ -1414,9 +1666,75 @@
     return out;
   }
 
+  function buildInviteLink(code) {
+    var base = location.origin + location.pathname;
+    return base + '?room=' + encodeURIComponent(code) + '&host=' + encodeURIComponent(playerName());
+  }
+
+  function copyText(text) {
+    return new Promise(function (resolve, reject) {
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        if (ok) resolve(); else reject(new Error('copy failed'));
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(resolve, fallback);
+      } else {
+        fallback();
+      }
+    });
+  }
+
+  function applyInvite(inv) {
+    var input = $('online-code');
+    if (input) input.value = inv.room;
+    setOnlineStatus((inv.host ? '收到 ' + inv.host + ' 的邀请' : '收到联机邀请') +
+      ' · 房间码 ' + inv.room + '，点击「加入」即可');
+  }
+
+  function showInvite() {
+    if (!S.invite) return;
+    var inv = S.invite;
+    S.invite = null;
+    openOnlineModal(function () { applyInvite(inv); });
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
+  }
+
+  function readInvite() {
+    try {
+      if (typeof URLSearchParams === 'undefined') return;
+      var q = new URLSearchParams(location.search || '');
+      var room = String(q.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      if (room.length === 6) {
+        S.invite = { room: room, host: String(q.get('host') || '').slice(0, 12) };
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   function bindOnlineUI() {
     var onlineBtn = $('btn-online');
-    if (onlineBtn) onlineBtn.addEventListener('click', openOnlineModal);
+    if (onlineBtn) onlineBtn.addEventListener('click', function () { openOnlineModal(); });
+    var renameBtn = $('online-rename');
+    if (renameBtn) renameBtn.addEventListener('click', function () { openNameModal(); });
+    var titleNameBtn = $('btn-player-name');
+    if (titleNameBtn) titleNameBtn.addEventListener('click', function () { openNameModal(); });
+
+    var modeBox = $('online-modes');
+    if (modeBox) modeBox.addEventListener('click', function (e) {
+      var b = e.target.closest('.online-mode');
+      if (!b) return;
+      S.onlineTeamMode = b.dataset.mode === 'ninja';
+      renderOnlineModes();
+    });
+
     var closeBtn = $('online-close');
     if (closeBtn) closeBtn.addEventListener('click', function () {
       if (S.onlineNet && !S.online) { S.onlineNet.close(true); S.onlineNet = null; }
@@ -1430,14 +1748,19 @@
     if (createBtn) createBtn.addEventListener('click', function () {
       var n = newOnlineNet();
       var code = makeRoomCode();
+      S.roomCode = code;
+      S.peerName = '';
       $('online-room-code').textContent = code;
       showOnlinePanel('wait');
+      showCopyInvite(true);
+      showPeerLabel(false);
       setOnlineStatus('正在创建房间...');
       var tries = 0;
       n.onError = function (err) {
         if (err && err.type === 'unavailable-id' && tries < 3) {
           tries++;
           code = makeRoomCode();
+          S.roomCode = code;
           $('online-room-code').textContent = code;
           n.hostRoom(code);
           return;
@@ -1452,15 +1775,34 @@
       var code = ($('online-code').value || '').trim().toUpperCase();
       if (code.length !== 6) { setOnlineStatus('请输入 6 位房间码'); return; }
       var n = newOnlineNet();
+      S.roomCode = code;
+      S.peerName = '';
       $('online-room-code').textContent = code;
       showOnlinePanel('wait');
+      showCopyInvite(false);
+      showPeerLabel(false);
       setOnlineStatus('正在连接房主...');
       n.joinRoom(code);
+    });
+
+    var copyBtn = $('online-copy');
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+      if (!S.roomCode) return;
+      var link = buildInviteLink(S.roomCode);
+      copyText(link).then(function () {
+        setOnlineStatus('邀请链接已复制，发给同学就能直接加入');
+      }, function () {
+        setOnlineStatus('复制失败，请手动复制：' + link);
+      });
     });
 
     var cancelBtn = $('online-cancel');
     if (cancelBtn) cancelBtn.addEventListener('click', function () {
       if (S.onlineNet) { S.onlineNet.close(true); S.onlineNet = null; }
+      S.roomCode = '';
+      S.peerName = '';
+      showCopyInvite(false);
+      showPeerLabel(false);
       showOnlinePanel('home');
       setOnlineStatus('');
     });
@@ -1561,6 +1903,21 @@
   }
 
   /* ---------------- 初始化 ---------------- */
+  if (nameModal) {
+    var nameInput = $('name-input');
+    if ($('name-save')) $('name-save').addEventListener('click', function () { confirmName(false); });
+    if ($('name-guest')) $('name-guest').addEventListener('click', function () { confirmName(true); });
+    if ($('name-cancel')) $('name-cancel').addEventListener('click', closeNameModal);
+    nameModal.addEventListener('click', function (e) { if (e.target === nameModal) closeNameModal(); });
+    if (nameInput) nameInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); confirmName(false); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeNameModal(); }
+      e.stopPropagation();
+    });
+  }
+  readInvite();
+  renderPlayerName();
+  renderOnlineModes();
   bindOnlineUI();
   buildSummonerSelects();
   buildFilters();
